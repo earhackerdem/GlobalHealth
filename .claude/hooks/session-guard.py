@@ -40,13 +40,18 @@ def parse_worktrees(porcelain):
 
 
 def classify_others(others, cwd):
-    """ZOMBIE = branch with its own commits already merged into origin/main (or main). When in doubt, LIVE."""
+    """ZOMBIE = branch already merged into origin/main (or main); under harness.json → branch_flow, into dev (a hotfix/*
+    into main), C-20. When in doubt, LIVE."""
     base = None
     for ref in ("origin/main", "main"):
         if git(["rev-parse", "--verify", "--quiet", ref], cwd) is not None:
             base = ref
             break
-    if base is None:
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from _config import base_refs, load, merged_into
+        cfg = load(cwd)
+    except Exception:  # a forked _config.py without the C-20 helpers: everything LIVE
         return others, []
     live, zombies = [], []
     for p, b in others:
@@ -54,12 +59,10 @@ def classify_others(others, cwd):
             live.append((p, b))
             continue
         try:
-            own = (git(["rev-list", "--count", f"{base}..{b}"], cwd) or "0").strip()
-            if own == "0":
-                live.append((p, b))
-                continue
-            r = subprocess.run(["git", "merge-base", "--is-ancestor", b, base], cwd=cwd, capture_output=True, timeout=5)
-            (zombies if r.returncode == 0 else live).append((p, b))
+            target = (base_refs(cfg, b, cwd) or [base])[0]
+            # merged = reached the base through a merge (the rule and why: _config.merged_into)
+            merged = target is not None and merged_into(b, target, lambda a: git(a, cwd), cfg)
+            (zombies if merged else live).append((p, b))
         except Exception:
             live.append((p, b))
     return live, zombies

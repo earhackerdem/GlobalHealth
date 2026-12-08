@@ -18,17 +18,19 @@ want to touch, so they do not decide what counts.
    apply it and do NOT discard it: return it with your argument. You have no authority to dismiss a finding."
    Surgical edits, no extra rewrites.
 3. **No regression**: tests of the touched area until truly green; project gates; citer inventory. If the fixes
-   touch a visible surface, re-run the **exploratory pass** of `/epe-3-execute` (Final verification, step 2) over
-   what changed, with the same gate: defects are fixed or escalated before returning, and the human validates only
-   after the agent has walked it clean.
+   touch a runnable surface, re-run `/epe-3-execute`'s Final verification step 2 over what changed: `## Setup`
+   first, then every case of the criteria the fixes touched (a screenshot each, looked at by you; the clicks can go to
+   `browser-runner`), a new row for each finding that was a behaviour
+   (written from the criterion, `pending`, before the fix), defects `FIXED <commit>` or `ESCALATED <where>`, and
+   `make validation-check` → ready before returning. The human validates only after the agent has run it clean.
 4. **Trace**: new entry in `memory/journal/` (append-only; if a previous entry was wrong, inline correction, not a
    rewrite) with applied / bounced / debt. Update `evidence.md` if a test changed.
 5. **PR**: idempotent `<!-- review-agent: fixer -->` comment with applied (finding → change → file:line), bounced
    (with argument) and deferred, closing with the commit. If the PR scope changed, `gh pr edit --body`.
 6. **Archive** (`/epe-6-archive`, default path): last commit of the same PR, so the merge carries code, specs,
    CHANGELOG and docs together.
-7. **Return** to the human: applied, bounced, debt, test results, exploratory pass, where `validation.md` now
-   lives. **Do not merge.**
+7. **Return** to the human: applied, bounced, debt, test results, the validation run (`make validation-check`), where
+   `validation.md` now lives. **Do not merge.**
 
 ## Resuming from another machine
 `gh pr checkout <n>`; read the FINDER/VALIDATOR comments on the PR; **redo the human gate here** (approval does not

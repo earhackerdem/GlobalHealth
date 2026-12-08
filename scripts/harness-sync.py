@@ -268,6 +268,7 @@ def cmd_status(a, apply=False):
     save_manifest(a.root, man)
     set_version(a.root, man["harness_version"])
     relink_skills(a.root)
+    declare_flow(a.root)
     left = 0 if a.force else counts["conflict"]  # forks are a legitimate steady state; conflicts are not
     if backups:
         print("  backups: " + ", ".join(backups))
@@ -275,6 +276,17 @@ def cmd_status(a, apply=False):
     print("  next: `make doctor`, then record the update as one small change folder + journal entry (it is a change to this repo)"
           + (", with the meta-improvements above marked `applied` in the same PR." if arrived else "."))
     return 1 if left else 0
+
+
+def declare_flow(root):
+    """C-28: the commits of an update carry `Flow: harness-update` (provenance trailers, C-26). Best effort: a project that has no
+    stamp hook yet (older than 0.5.5) gets it from this very update, and one that cannot run it loses only the label."""
+    hook = os.path.join(root, ".claude", "hooks", "stamp.py")
+    if os.path.isfile(hook):
+        try:
+            subprocess.run([sys.executable, hook, "flow", "harness-update"], cwd=root, capture_output=True, timeout=15)
+        except Exception:
+            pass
 
 
 def main():

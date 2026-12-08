@@ -59,6 +59,10 @@ def main():
             errors.append(f"{name}: empty description")
         elif len(fm["description"]) > 1024:
             errors.append(f"{name}: description > 1024 characters")
+        hint = fm.get("argument-hint", "")
+        if hint.startswith("[") and hint.find("]") != len(hint) - 1:
+            # `[a] more text` or `[a] [b]` is not YAML: Antigravity refuses to load the skill («did not find expected key»)
+            errors.append(f"{name}: argument-hint is `[..]` followed by more text: not valid YAML; wrap the whole value in '…'")
         for link in LINK_RE.findall(text):
             if link.startswith(("http://", "https://", "mailto:")):
                 continue

@@ -24,8 +24,10 @@ functional suitability · hosting/operations · compliance/privacy · data resid
 
 ## 4. Epics
 ### E1 — <outcome>
-Covers: FR-…, NFR-… · Stories:
+Covers: FR-…, NFR-… · Stories (with a lane, `harness.json → track`, each one carries its criteria indented under it):
 - US-01 As a <role>, I want <capability>, so that <benefit>.
+  - AC1 — <title>: Given <precondition with concrete data>, When <action>, Then <observable result>.
+  - AC2 — <title>: Given …, When …, Then ….
 - US-02 …
 
 ### E2 — …
