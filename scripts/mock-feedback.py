@@ -45,7 +45,7 @@ TEXTOS = {
         "todo_simulado": "Todo simulado", "simuladas": "simuladas", "reales": "reales",
         "catalogo": "catálogo", "convergencia": "convergencia", "proceso": "proceso",
         "feedback_de": "Feedback del mock", "apruebo": "Apruebo el mock", "huella": "huella", "por": "Aprobado por",
-        "corre": "Registro", "ocultar": "Ocultar capa", "mostrar": "Revisión",
+        "corre": "Registro", "ocultar": "Ocultar capa", "mostrar": "Revisión", "detalles": "Orden y origen",
     },
     "en": {
         "mock": "Mock", "version": "version", "cambios": "Changes in this version", "sin_cambios": "First version",
@@ -58,7 +58,7 @@ TEXTOS = {
         "todo_simulado": "All mock data", "simuladas": "mock", "reales": "real",
         "catalogo": "catalog", "convergencia": "convergence", "proceso": "process",
         "feedback_de": "Feedback on mock", "apruebo": "I approve mock", "huella": "fingerprint", "por": "Approved by",
-        "corre": "Record", "ocultar": "Hide layer", "mostrar": "Review",
+        "corre": "Record", "ocultar": "Hide layer", "mostrar": "Review", "detalles": "Order and origin",
     },
 }
 
@@ -279,7 +279,7 @@ ESTILO = """<style id="mf-estilo">
 .mf-copiar{background:#fbbf24;color:#111827}.mf-aprobar{background:#10b981;color:#052e16}.mf-plegar{background:#374151;color:#f9fafb}
 .mf-det{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 18px;max-height:40vh;overflow:auto}
 .mf-det ol{margin:4px 0 0 18px;padding:0}.mf-aviso{color:#fbbf24}.mf-estado{color:#a7f3d0}
-.mf-barra.mf-plegada .mf-det{display:none}
+.mf-barra.mf-plegada .mf-det,.mf-barra:not(.mf-abierta) .mf-det{display:none}.mf-det-btn{background:#374151;color:#f9fafb}
 .mf-caja{margin:12px 0 4px;border:2px dashed #fbbf24;border-radius:10px;padding:10px;background:#fffbeb;color:#111827;
  font:13px/1.4 system-ui,-apple-system,sans-serif}
 .mf-caja textarea{width:100%;min-height:64px;margin-top:6px;font:inherit;border:1px solid #d1d5db;border-radius:6px;padding:6px}
@@ -322,7 +322,9 @@ SCRIPT_JS = r"""
   var bCopiar = el('button', 'mf-copiar', T.copiar); bCopiar.setAttribute('data-mf-accion', 'copiar');
   var bAprobar = el('button', 'mf-aprobar', T.aprobar); bAprobar.setAttribute('data-mf-accion', 'aprobar');
   var bPlegar = el('button', 'mf-plegar', T.ocultar);
-  fila.appendChild(bCopiar); fila.appendChild(bAprobar); fila.appendChild(bPlegar); fila.appendChild(estado);
+  var bDet = el('button', 'mf-det-btn', T.detalles); bDet.setAttribute('aria-expanded', 'false');
+  bDet.addEventListener('click', function(){ var a = barra.classList.toggle('mf-abierta'); bDet.setAttribute('aria-expanded', a ? 'true' : 'false'); });
+  fila.appendChild(bCopiar); fila.appendChild(bAprobar); fila.appendChild(bDet); fila.appendChild(bPlegar); fila.appendChild(estado);
   if (!memoria) fila.appendChild(el('span', 'mf-aviso', T.sin_memoria));
   barra.appendChild(fila);
   var det = el('div', 'mf-det');
