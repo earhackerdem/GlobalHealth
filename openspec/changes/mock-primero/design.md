@@ -1,6 +1,7 @@
 # Design
 
-Status: DRAFT
+Status: APPROVED
+Approved: 2026-12-08, by Saúl Pérez (author): «plan approved»
 
 ## Context
 Carril `mvp` de 0.5.12 (`docs/tracks.md`, `scripts/track.py`, `scripts/design-prompt.py`). Los mocks de este repo
@@ -49,11 +50,11 @@ ninguno existe ("no approved mock …") o si una huella no coincide ("mock <slug
 
 ## Test plan (one row per scenario, mandatory)
 Pruebas en `scripts/test_mock_feedback.py` (unittest, sin dependencias) y la parte de navegador con Playwright
-(`scripts/test_mock_feedback_browser.py`, se salta con aviso si no hay Playwright).
+(`scripts/mock-feedback-browser.mjs`, con el Playwright de `frontend/`; la prueba se salta con aviso si no está).
 | Spec · scenario | Test |
 |---|---|
-| Copiar el feedback de dos secciones | `test_mock_feedback_browser.py::test_copiar_dos_secciones` |
-| Recargar no pierde lo escrito | `test_mock_feedback_browser.py::test_recargar_conserva` |
+| Copiar el feedback de dos secciones | `test_mock_feedback.py::test_navegador_copiar_dos_secciones` |
+| Recargar no pierde lo escrito | `test_mock_feedback.py::test_navegador_recargar_conserva` |
 | Inyectar dos veces | `test_mock_feedback.py::test_inyectar_dos_veces_una_capa` |
 | Convergencia después de sus catálogos | `test_mock_feedback.py::test_orden_catalogos_primero` |
 | Requisito inexistente | `test_mock_feedback.py::test_requisito_inexistente` |
