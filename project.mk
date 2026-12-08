@@ -29,3 +29,14 @@ stop: ## Detiene los contenedores sin eliminarlos
 
 logs: ## Sigue los logs del backend (Ctrl-C para salir)
 	docker compose logs -f backend
+
+# --- Mock primero (openspec/changes/mock-primero): capa de revisión del mock y su aprobación ---
+.PHONY: mock-feedback mock-aprobar
+mock-feedback: ## Capa de revisión en un mock (feedback por sección, orden de captura, origen de datos): make mock-feedback FILE=product/prototipos/x.html [VERSION=n] [CAMBIOS="…"]
+	@test -n "$(FILE)" || { echo "usage: make mock-feedback FILE=product/prototipos/<slug>.html [VERSION=n] [CAMBIOS=\"…\"]"; exit 2; }
+	@python3 scripts/mock-feedback.py "$(FILE)" $(if $(VERSION),--version "$(VERSION)") $(if $(CAMBIOS),--cambios "$$CAMBIOS")
+
+# APROBADO_POR cuenta solo en la línea de comandos: un valor exportado en el entorno no es la aprobación de nadie.
+mock-aprobar: ## Registra la aprobación de un mock (la persona la pega en el chat): make mock-aprobar FILE=… APROBADO_POR="<nombre>"
+	@test -n "$(FILE)" || { echo "usage: make mock-aprobar FILE=product/prototipos/<slug>.html APROBADO_POR=\"<name>\""; exit 2; }
+	@python3 scripts/mock-feedback.py --aprobar "$(FILE)" --por "$(if $(filter command line,$(origin APROBADO_POR)),$$APROBADO_POR)"

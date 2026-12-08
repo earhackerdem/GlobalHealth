@@ -33,7 +33,17 @@ until two consecutive rounds add no new entity, attribute, relation or state. Th
    ARCO/LFPDPPP) — the stakeholder knows what leaking would hurt.
 5. **Record**: `product/dominio.md` (template-dominio.md) and `product/roles-permisos.md`
    (template-roles-permisos.md). Create `product/` with `make product-init` if missing.
-6. **Prototype gate.** Build a navigable mock of the whole product from the catalogs and processes: mock data from
+6. **Prototype gate.** Build a navigable mock of the whole product from the catalogs and processes, **catalogs
+   first**: the screens that create and edit each catalog (list, form, detail), then the screens where catalogs meet
+   (assigning subjects to mentors, a prescription to a diagnosis), then the processes. Mark each screen with
+   `data-seccion`, `data-titulo`, `data-tipo` (`catalogo|convergencia|proceso`), `data-requiere` (the sections whose
+   data must exist first) and `data-origen` (`simulado`, or `real:<source>` when a screen reads real data), and run
+   `make mock-feedback FILE=product/prototipos/<slug>.html`: it adds a feedback box per section, the capture order,
+   the data-origin summary and the "Copy feedback" and "Approve mock" buttons. **The loop**: the person opens it,
+   writes per section, copies, pastes in the chat; you apply the changes and run `make mock-feedback … CAMBIOS="…"`
+   (the version goes up and the bar says what changed); repeat until they paste the approval, then
+   `make mock-aprobar FILE=… APROBADO_POR="<their name>"`. Build starts only after that (`make track-check` in the
+   `mvp` lane requires an approved mock unchanged since its approval). Mock data from
    the glossary, screens per role, every actionable element labeled with the acceptance-criterion id it will
    satisfy (a toggleable `AC-n` badge), and the user story verbatim at the top of the criteria legend — the badges
    tell *where*, the story tells *why*. Ship it as a clickable page. Once a PRD with stories and criteria exists,
