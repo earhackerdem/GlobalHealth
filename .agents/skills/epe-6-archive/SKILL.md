@@ -7,7 +7,7 @@ argument-hint: [change path; defaults to .epe/active]
 # /epe-6-archive — close the change folder inside its own PR
 
 **Default: the last commit of the change's PR.** It runs at the end of `/epe-5-apply`, after the fixes are green and
-the exploratory pass is clean, and before the PR is handed to the human for validation and merge. If there is no
+the validation run is clean (`make validation-check` → ready, development flavor), and before the PR is handed to the human for validation and merge. If there is no
 review, it runs at the end of `/epe-3-execute`, but only once the person you work with says there will be none. Then
 code, specs, CHANGELOG and refreshed docs land in a single merge, and if the PR is not accepted, nothing does.
 **Fallback**: the PR was merged before archiving. Archive on a `docs/archive-<slug>` branch with its own PR.
@@ -17,7 +17,7 @@ they waited, `main` had the new code with the old specs.)
 With `engine: openspec`: step 2 is `openspec archive <id>` (merges the delta specs into `openspec/specs/` and moves
 the folder to `openspec/changes/archive/<date>-<id>/`); the other steps are unchanged.
 
-1. **When.** Default: the review is applied, the tests are truly green, and the exploratory pass is clean. Do not
+1. **When.** Default: the review is applied, the tests are truly green, and the validation run is clean. Do not
    archive earlier: every later fix would edit the archived folder and the merged specs. Fallback: verify the merge
    (`gh pr view <n> --json state`). It can be paused: leave the change where it is and delete `.epe/active`.
 2. `git mv <changes_dir>/<slug> <changes_dir>/_archive/<slug>`.
@@ -25,7 +25,9 @@ the folder to `openspec/changes/archive/<date>-<id>/`); the other steps are unch
    for the user". Do not render `CHANGELOG.md` here (`make changelog` runs on main or in a release PR): two change PRs
    that both render it conflict.
 4. **Truth refresh**: search `.agents/skills/`, `docs/` and the README for what asserted the previous state
-   (`grep -rn "<name|path|rule>"`) and update it. A skill that lies with confidence is debt.
+   (`grep -rn "<name|path|rule>"`) and update it. A skill that lies with confidence is debt. The archived
+   `validation.md` too: a `## Setup` command or the `Run:` line that names `<changes_dir>/<slug>/` now points at
+   `_archive/<slug>/`; re-run `make validation-check` there.
 5. `memory/inbox/`: close the items this change resolved (`status: done` and a `**Closure:**` line with the PR).
 6. `.epe/active`. Default: point it at the archived folder, whose plan is still `Status: APPROVED`, so a fix that
    comes out of the human's validation can still edit code. The next `/epe-0-new` overwrites it. Fallback: delete

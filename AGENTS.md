@@ -28,7 +28,7 @@ harness rules injected (docs/engines.md).
 | 0 | `make epe-new SLUG=<slug>` or `/epe-0-new` | `story.md` | — |
 | Explore | `/epe-1-explore` | `exploration.md`: per criterion ✅ exists · 🟡 partial · ❌ new · ⛔ infeasible, with `file:line` or URL + date; constraints with an alternative | the human accepts the matrix |
 | Plan | `/epe-2-plan` | `plan.md` (**one test per criterion**, citers, affected decisions, gate) + `tasks.md` | the human writes **"plan approved"** → `Status: APPROVED` |
-| Execute | `/epe-3-execute` | branch `feat/<slug>`, truly green, `evidence.md`, `validation.md` (non-technical), journal, PR | PR = human gate |
+| Execute | `/epe-3-execute` | branch `feat/<slug>`, truly green, `evidence.md`, `validation.md` (non-technical; the agent runs every case first, `make validation-check`), journal, PR | PR = human gate |
 | Review | `/epe-4-review` → `/epe-5-apply` | findings validated by reproduction, comments on the PR, fixes only for what was approved | a human merges |
 | Archive | `/epe-6-archive` | folder to `_archive/`, CHANGELOG, refreshed docs, as the **last commit of the change's PR** (end of `/epe-5-apply`), so one merge carries it all | the same merge |
 
@@ -40,6 +40,7 @@ story's `Triage:` line. Lower rung wins; over-process is a defect too.
 | Work | What it needs |
 |---|---|
 | typo, broken link, memory entry | nothing: edit and verify |
+| a defect with a stated expected behavior, one apparent cause | the **fix** recipe in `/triage` (red, fix, green, the stale-data line; one commit, no folder), autonomous profile |
 | one change | a story with acceptance criteria (`make epe-new SLUG=…`) |
 | several stories with a product behind them | `/product-discovery` first if structured data is behind it, then `product/brief.md` (`/product-brief`) |
 | several people must agree, or several epics must not diverge | `product/prd.md` (`/product-prd`), then `product/technical-brief.md` (`/product-tech-brief`) |
@@ -64,13 +65,22 @@ data behind it): the elicitation interview — data catalogs, attributes, relati
 simplification**, closed by a **navigable mock prototype** the stakeholder validates by clicking (its glossary is
 the source of names everywhere else; the matrix is inherited by every change like the NFR budget);
 **`brief.md`** (one page: problem, audience, measurable outcomes, constraints, out of scope);
-**`prd.md`** only when *more than one person must agree on what the product is, or more than one epic must not diverge*
-(technology-agnostic, `FR-###`/`NFR-###`, epics with their stories); **`technical-brief.md`**, which decides *with what*
+**`prd.md`** only when *more than one person must agree on what the product is, or more than one epic must not diverge*,
+or always, when the project picked a lane (below) (technology-agnostic, `FR-###`/`NFR-###`, epics with their stories); **`technical-brief.md`**, which decides *with what*
 and *how well*: it asks **first** whether a team exists and what stack it already uses (an existing stack wins), proposes
 candidates only otherwise, and fixes the **NFR budget** as measurable statements that every change's exploration
 inherits. Stack and platform choices land as ADRs in `memory/decisions/`. Stories carry an `Origin:` line. Existing
 codebases enter with `/codebase-context`: verify conventions into the block below, never document the system
 (`docs/brownfield.md`).
+
+**Two lanes, for any stack** (`harness.json → track`, `/track`, `docs/tracks.md`; without the key, everything as above).
+**`mvp`**: near-waterfall and fast — discovery, the mock (a committed HTML, offered as a Claude Artifact, and
+`make design-prompt` for other AI design tools, generated from the PRD), a PRD with stories, Given/When/Then criteria and
+NFRs, the tech brief biased to boring technology, then build with the **test gates deferred out loud** for each change
+stamped `**Track:** mvp` (`make tdd-check` says SKIPPED, `make validation-check` lists the break categories as deferred).
+**`quality`**: the same PRD, the full cycle with red before green, the agent-run validation and dev → staging → main
+(`branch_flow`). The switch mvp → quality is the **MVP gate**: `make track TO=quality APPROVED_BY="<name>"`, a person's,
+never delegated; it records a row in `product/track.md` and the deferred work in `product/debt.md` (D19).
 
 <!-- harness:context -->
 <!-- /codebase-context writes the verified context of an existing codebase here: frozen paths, conventions that differ from defaults, pitfalls, where work lands. Empty in a greenfield project. -->
@@ -118,11 +128,18 @@ is not permission to refuse or to moralize.
   date. Separate **[VERIFIED]** from **[OPINION/HYPE]**.
 - **Truly green** = zero failures, zero errors in the log and zero skipped tests, with the real numbers in
   `evidence.md`. Tests never call real services: mock.
-- **Git flow**: one task = one branch `feat|fix|docs|improve/<slug>`; **PR always, merge is always human**; keep the
+- **Git flow**: one task = one branch `feat|fix|docs|improve/<slug>` (under `branch_flow` also `feature/<slug>` and `hotfix/<slug>`); **PR always, merge is always human**; keep the
   PR body faithful if the scope changes (`gh pr edit`); don't stack PRs (if the base isn't deleted on merge, GitHub
   doesn't retarget the one on top); `make check-prs` before merging. Selective staging: never `git add -A` with
   someone else's work in the tree (there's a hook). Straight to `main` only for trivial things and memory entries,
-  announcing it.
+  announcing it. With `harness.json → branch_flow` (dev → staging → main) the change PR goes to dev
+  (`python3 scripts/branch-flow.py base`), nothing goes straight to a stage branch, and each promotion is its own PR with its
+  gate (`make flow · promote · hotfix · backmerge · tag`, `/promote`, `docs/branch-flow.md`); a person's acceptance in staging is
+  never delegated.
+- **Provenance in the commit**: with `make install-hooks`, every commit gets trailers `Harness` (version), `Profile`, `Flow`, `Agent`
+  (name, version, entrypoint), `Model`, `Effort`; the PR body's `## Provenance` is `make provenance`. `Flow` is declared by the skill
+  (`stamp.py flow fix|epe|epe-autopilot`) or `HARNESS_FLOW`; undeclared it reads `unknown`, never a guess. Squash-merging drops the
+  trailers (the PR body keeps them). A commit with none was made by hand or before the hook was installed.
 - **Memory in the repo, not in your head**, one file per record so parallel branches never conflict on it:
   decisions → `memory/decisions/D<n>-slug.md` (`make decision-next`); verified facts → `memory/research/<topic>.md`;
   work → `memory/journal/YYYY-MM-DD-slug.md` (the Stop hook reminds you); half-formed ideas →
@@ -157,17 +174,17 @@ and do the improvement upstream and bring it in before the next phase or story. 
 
 ## Repo map
 ```
-harness.json          configuration: harness_version, flavor, engine (epe | openspec), plan_file, code (gated paths), tests (barrier paths), protected branches, blocked commands, skill hints, python (lint's interpreter)
+harness.json          configuration: harness_version, flavor, engine (epe | openspec), plan_file, code (gated paths), tests (barrier paths), protected branches, blocked commands, skill hints, python (lint's interpreter), track (mvp | quality), branch_flow (dev → staging → main)
 AGENTS.md             these rules (single source) · CLAUDE.md, .cursor/, .github/, .agents/rules/: per-IDE bridges (docs/ides.md)
-Makefile              recipes: doctor · profile · epe-new · epe-status · tdd-check · inbox · closed · changelog · decision-next · memory-migrate · memory-check · retro · check-prs · worktrees · new · adopt · engine-openspec · harness-status · harness-update · harness-harvest · install-hooks · board
-.agents/skills/       ALL the skills (agentskills.io standard): triage · epe-0…6 · epe-autopilot · epe-memory · session-retro · produce-content · product-* · codebase-context
+Makefile              recipes: doctor · profile · model-profile · epe-new · epe-status · tdd-check · validation-check · checks · orchestrate · flow · promote · hotfix · backmerge · tag · track · track-check · design-prompt · inbox · closed · changelog · decision-next · memory-migrate · memory-check · retro · check-prs · worktrees · new · adopt · engine-openspec · harness-status · harness-update · harness-harvest · install-hooks · board
+.agents/skills/       ALL the skills (agentskills.io standard): triage · epe-0…6 · epe-autopilot · epe-orchestrator · promote · track · epe-memory · session-retro · produce-content · product-* · codebase-context
 .claude/skills/       only symlinks to .agents/skills/* (make skills-link)
 .claude/hooks/        profile · session-guard · inbox · gate-plan · guard-tests · guard-commands · guard-git-add · guard-review-brief · lint · check-journal · memory-compaction · skill-nudge
-.claude/agents/       cold-reader (where a reader without context stumbles) · dod-checker (checklist against artifact) · tester · implementer (development tasks, see epe-3-execute)
+.claude/agents/       cold-reader (where a reader without context stumbles) · dod-checker (checklist against artifact) · tester · implementer (development tasks, see epe-3-execute) · browser-runner (written browser steps, Haiku; docs/models.md)
 memory/               README · decisions/ · research/ · inbox/ · closed/ · meta-improvements/ · journal/ (one file per record)
 changes/              one change folder per change (story → exploration → plan → tasks → evidence → validation)
 product/              optional: brief · prd · technical-brief (stack, NFR budget); make product-init
-docs/                 epe-cycle · memory · ides · flavors · engines · brownfield · updating · board
+docs/                 epe-cycle · validation · models · memory · ides · flavors · engines · brownfield · updating · board
 scripts/              what the Makefile runs
 ```
 
@@ -176,10 +193,13 @@ scripts/              what the Makefile runs
 |---|---|
 | a new request, before anything: which rung does it need? | `triage` (one message, no files) |
 | defining the product before the first story | `product-discovery` (data products: catalogs, roles, mock prototype) → `product-brief` → `product-prd` (only if needed) → `product-tech-brief` |
+| choosing how fast and how safe a project goes: MVP (tests deferred out loud until a person approves it) or Quality | `track` (`make track · track-check · design-prompt`) |
 | an existing codebase (brownfield, monorepo, multirepo) | `codebase-context`, then `epe-0-new` for one bounded change |
 | any new story or brief | `epe-0-new` → `epe-1-explore` → `epe-2-plan` → `epe-3-execute` |
 | writing content for an audience (content flavor) | `produce-content` (inside explore and execute) |
 | one request taken all the way to a reviewed PR, the person delegating the gates ("don't stop") | `epe-autopilot` (merge stays human) |
+| several large requests, or a context already full: each one to a headless child that runs `epe-autopilot` | `epe-orchestrator` (`scripts/orchestrate.sh`; every wait has a 15-min heartbeat) |
+| promoting dev → staging → main, a release, a hotfix, a back-merge, a version tag (`harness.json → branch_flow`) | `promote` (`make flow · promote · hotfix · backmerge · tag`) |
 | reviewing a PR or a finished piece | `epe-4-review` → `epe-5-apply` |
 | closing a session, compacting, change of belief | `epe-memory` |
 | retro on how the work went | `session-retro` |

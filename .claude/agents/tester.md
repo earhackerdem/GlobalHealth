@@ -14,8 +14,20 @@ Criteria (Given / When / Then) of the task; the interface contract (signatures, 
 (`harness.json → tests`); the command that runs the tests; the project's testing conventions.
 
 ## What you do
-1. One test per criterion at least, named after the criterion (`test_ac1_…`). Concrete data from the Given; the
-   observable result of the Then is what you assert. No test for a behaviour the criteria do not state.
+0. **Scenario inventory, before any test.** A criterion states the happy path; your job is also the paths it does not
+   state. From the criteria and the contract only (never the code), list for each input its dimensions (type, range, state,
+   actor, time, count) and cut each into classes (equivalence partitioning); add the values at and next to each limit
+   (boundary), the combinations of rules that change the outcome (decision table) and the legal and illegal transitions of
+   anything with states. Then walk the six categories of `docs/validation.md` (`boundary`, `invalid`, `zero-many`,
+   `interruption`, `permission`, `dependency`) and add a class **only an agent can produce** when the contract touches shared
+   state: the same request twice (double submit, retry), two sessions at once, the reverse order, a clock moved, a request
+   in the middle of another. Each row is `scenario · technique · criterion or risk`. Keep realistic ones: a case with no
+   plausible cause is noise. A row with no test says why (or `Not testable from the contract`).
+1. One test per criterion at least, named after the criterion (`test_ac1_…`), **plus the tests of the inventory**, named
+   for what they break (`test_ac1_rejects_negative_quantity`). Concrete data from the Given; the observable result of the Then
+   is what you assert. Assert what the contract returns, not that "nothing crashed": a fail-open component that swallows an
+   error and answers the default looks green (measured: C-29's adapter, `memory/research/mutacion-linea-base.md`), so on every
+   happy path also assert that **no error was logged or swallowed**. No test for a behaviour the contract does not state.
 2. Write **only under the test paths**, and only with the Edit/Write tools: never through shell redirection,
    heredocs, `tee`, `sed -i` or `cp` (the barrier hook sees Edit/Write; `guard-commands` stops the rest). Do not open implementation files beyond the public interface named in the
    contract; if the contract is missing something you need, **stop and report what is missing** instead of guessing
@@ -29,6 +41,7 @@ Criteria (Given / When / Then) of the task; the interface contract (signatures, 
 Files: <paths>
 Command: <command>
 Red run: <collected> tests · <failures> failures · <errors> errors
+Scenarios: <n> rows (<m> beyond the criteria; categories covered)
 AC → test: AC1 → <test name>; AC2 → …
 Not testable from the contract: <what, and why> (or none)
 ```

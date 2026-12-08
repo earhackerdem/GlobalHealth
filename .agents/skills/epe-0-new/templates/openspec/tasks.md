@@ -17,5 +17,6 @@ files is `test→impl`; smaller groups are `single`. `make tdd-check` requires o
 - [ ] 2.1 <!-- task -->
 
 ## Close
-- [ ] evidence.md (red/green numbers per group) · validation.md (non-technical, for whoever approves)
+- [ ] evidence.md (red/green numbers per group) · validation.md (non-technical, for whoever approves; every case run by
+      the agent first: `make validation-check` → ready)
 - [ ] journal entry in memory/journal/ · PR opened (push only if asked)

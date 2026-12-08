@@ -36,9 +36,12 @@ until two consecutive rounds add no new entity, attribute, relation or state. Th
 6. **Prototype gate.** Build a navigable mock of the whole product from the catalogs and processes: mock data from
    the glossary, screens per role, every actionable element labeled with the acceptance-criterion id it will
    satisfy (a toggleable `AC-n` badge), and the user story verbatim at the top of the criteria legend — the badges
-   tell *where*, the story tells *why*. Ship it as a clickable page (or, if the person prefers an external tool,
-   emit a ready prompt for Claude Design / v0 / Stitch). **The mock's HTML is committed to the repo**
-   (`product/prototipos/<slug>.html`) and opened locally: mock data only, never real data. **No hosted copy
+   tell *where*, the story tells *why*. Ship it as a clickable page. Once a PRD with stories and criteria exists,
+   `make design-prompt` generates the prompt for an external tool (Claude Artifacts, v0, Lovable, Bolt, Figma Make,
+   Google Stitch) from it, so the mock never drifts from the PRD; before that, write the prompt from the catalogs.
+   **The mock's HTML is committed to the repo**
+   (`product/prototipos/<slug>.html`) and opened locally: mock data only, never real data. In Claude Code, offer to
+   publish that same page as a **Claude Artifact** for the stakeholder to click (`/track`, mvp lane). **No hosted copy
    unless the person asks for one** (an artifact link, v0, etc.): it is bound to one account and its sharing
    permissions, so another person, or the same person on another account, may not be able to open it. The repo
    file is the source of truth and outlives accounts and sessions.

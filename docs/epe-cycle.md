@@ -14,10 +14,15 @@ acceptance criteria in `Given / When / Then` with concrete data. Without that, t
 Nothing above `changes/` is required. When there is a product behind the stories, optional artefacts fix intent
 — starting with `/product-discovery` (data catalogs, states, processes, roles matrix, validated with a navigable
 mock) when structured data is behind it —
-once (`make product-init`): `product/brief.md` (`/product-brief`, one page), `product/prd.md` (`/product-prd`, only when
+once (`make product-init`): `product/brief.md` (`/product-brief`, one page), `product/prd.md` (`/product-prd`, always with a lane, otherwise only when
 more than one person must agree or more than one epic must not diverge) and `product/technical-brief.md`
 (`/product-tech-brief`: team and existing stack first, then candidates, then the measurable NFR budget every change
 inherits). Stories carry an `Origin:` line. Existing codebases enter with `/codebase-context` (docs/brownfield.md).
+
+**Two lanes** (`harness.json → track`, `/track`): `mvp` builds from a mock and a PRD with criteria fast, with the test gates
+deferred out loud for each change stamped `**Track:** mvp` until a person approves the MVP (`make track TO=quality
+APPROVED_BY=…`, recorded with its debt); `quality` runs every step below in full. No key, no lane: as below. Detail:
+[tracks.md](tracks.md).
 
 ## Step by step
 1. **Open the change folder**: `make epe-new SLUG=C-01-slug` (or `/epe-0-new`). Fill in `story.md`.
@@ -25,7 +30,9 @@ inherits). Stories carry an `Origin:` line. Existing codebases enter with `/code
    dated primary sources), detects constraints and classifies the change. **You accept the matrix** or correct it.
 3. **Plan** (`/epe-2-plan`): plan with tickets, one test per criterion, citers, affected decisions and the gate
    that closes it. **You write "plan approved"** and the gate opens.
-4. **Execute** (`/epe-3-execute`): vertical increments, truly green, evidence, validation script, journal, PR.
+4. **Execute** (`/epe-3-execute`): the validation cases written from the story before the code, vertical
+   increments, truly green, evidence, then the agent runs `validation.md` itself (setup first, every case, each
+   criterion attacked to break it; `make validation-check`, docs/validation.md) before you get it, journal, PR.
    It doesn't merge or deploy. In development, each task runs as the plan decided: `single`, `test→impl` or
    `parallel` (below).
 5. **Review** (another person or session, `/epe-4-review`): finders per lens, validators that reproduce, human
@@ -35,15 +42,30 @@ inherits). Stories carry an `Origin:` line. Existing codebases enter with `/code
 7. **Validate**: whoever approves follows `validation.md` (now in the archived folder) and comments on the PR per
    criterion; small fixes go on top in the same PR. Then a human merges.
 
+**Three long-lived branches** (`harness.json → branch_flow`): the change PR of step 4 goes to the dev branch, and the
+work reaches staging and main by promotion PRs, each with its gate (`make promote`, `/promote`): suites and the agent-run
+validation before staging, a person's acceptance and the changelog before main. Hotfix from main, back down by
+`make backmerge`. Detail: [branch-flow.md](branch-flow.md).
+
 **All of it in one go** (`/epe-autopilot <request>`): invoking it delegates the gates of steps 2, 3 and 5 to the agent,
 which closes them, writes "by delegation of <name>" where the person would have written it, runs one review round as
 gate and fixer, archives, and reports the assumptions to veto. Step 7 and the merge stay with the person.
+
+**Several at once** (`/epe-orchestrator`): the main session writes one brief per request and hands each to a headless
+`claude -p` child that runs `/epe-autopilot` (`scripts/orchestrate.sh launch`), in the main checkout or its own
+worktree, with a forbidden list taken from `harness.json`. It waits with a heartbeat (every wait returns within 15 min:
+FINISHED, STALLED or HEARTBEAT), reads progress as a few lines, and verifies each PR before reporting.
+
+**Which model** runs all this is yours, not the project's: `make model-profile MODELS=economy` (Sonnet + Opus advisor + effort
+`medium`, on this machine only), with the measured numbers and what is still unmeasured in docs/models.md.
 
 ## Guardrails (they don't depend on anyone remembering)
 - `supervised` profile (`make profile`): without an approved plan, `code` isn't edited; push to protected branches,
   force and merge are blocked. `autonomous` profile: the same ones warn.
 - Deterministic lint after every edit. Closing requires a journal entry if there was work. `git add -A` blocked if
   there were someone else's changes at startup.
+- In both profiles, a Bash call that leaves work running past the command (`&` without `wait`/`kill`, `nohup`,
+  `disown`, `setsid`) is refused unless it runs with `run_in_background: true`, which wakes the session when it ends.
 
 ## Tester and implementer (development flavor)
 Two agents are only worth it for the **information barrier**: tests written from the criteria and the plan's
