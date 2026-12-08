@@ -101,7 +101,7 @@ class Capa(Base):
         antes = self.leer()
         r = self.correr(self.mock)
         self.assertEqual(r.returncode, 1)
-        self.assertIn("ciclo", (r.stdout + r.stderr).lower())
+        self.assertIn("cycle", (r.stdout + r.stderr).lower())  # los mensajes del harness van en inglés (D9)
         self.assertEqual(self.leer(), antes)
 
     def test_sin_secciones(self):

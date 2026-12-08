@@ -192,6 +192,12 @@ def render(root, prd, source):
               "- Use the language of the stories for every label.",
               "- Platform: responsive web, mobile-first, unless a quality line above says otherwise.",
               "- Design system: neutral and readable; brand tokens or a DESIGN.md attached to this prompt win.",
+              "- Build the whole product, catalogs first: the screens that create and edit each catalog (its list, form and "
+              "detail), then the screens where those catalogs meet (assigning one to another), then the processes.",
+              "- Mark every screen or block the stakeholder reviews with data-seccion=\"<id>\" data-titulo=\"<title>\", "
+              "data-tipo=\"catalogo|convergencia|proceso\", data-requiere=\"<ids whose data must exist first>\" and "
+              "data-origen=\"simulado\" (or \"real:<source>\" when a screen reads real data). The review layer reads these "
+              "marks (make mock-feedback).",
               "- Build it screen by screen, and ask before assuming anything this prompt does not say."]
     body = "\n".join(lines)
     runs = [len(m) for m in re.findall(r"`+", body)]

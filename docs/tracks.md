@@ -36,6 +36,13 @@ case of each criterion; the red-before-green discipline and the break categories
 1. **Discovery** (`/product-discovery`): catalogs, states, processes, roles, and a navigable mock with mock data, committed as
    `product/prototipos/<slug>.html`. In Claude Code it can also be published as a Claude Artifact for the stakeholder to click
    (private by default, only if the person wants a link). The repo file stays the source of truth.
+   **The mock-first loop** (mock-primero): catalogs first, then the screens where they meet, every screen marked with
+   `data-seccion`; `make mock-feedback FILE=…` adds a feedback box per section, the capture order, what data is
+   simulated and what is real, and "Copy feedback" / "Approve mock". The person reviews, pastes the feedback in the
+   chat, the agent applies it and refreshes the layer (`CAMBIOS="…"` shows what changed); the approval is recorded with
+   `make mock-aprobar FILE=… APROBADO_POR="<name>"` and carries the mock's fingerprint. `make track-check` refuses the
+   `mvp` lane without an approved mock, or when a mock changed after its approval. Re-running the layer never voids an
+   approval; changing a screen does.
 2. **PRD** (`/product-prd`): stories, a Given/When/Then criterion under each one, and NFRs. In this lane the PRD is the whole
    spec, even for one person.
 3. **Design prompt** (`make design-prompt`): `product/design-prompt.md`, generated from the PRD. The mock built from it replaces

@@ -3,7 +3,8 @@
 and the switch between them, recorded in product/track.md. docs/tracks.md has the why.
 
   status   the lane, each gate's state in it, the last switch and the open MVP debt (exit 1: an invalid track)
-  check    is the project ready for its lane? mvp: a PRD with stories, criteria and NFRs, a mock, a fresh design prompt;
+  check    is the project ready for its lane? mvp: a PRD with stories, criteria and NFRs, an approved mock unchanged since
+           its approval (mock-primero), a fresh design prompt;
            quality: the PRD, an NFR budget, harness.json → tests, branch_flow with its checks (C-20); both: the ledger agrees
            with harness.json. Open MVP debt is a warning. Exit 0 ready · 1 problems
   set      --to mvp | quality. mvp → quality is the MVP gate and needs --approved-by: a person's name, given by them for this
@@ -35,6 +36,13 @@ DEBT_HEAD = ("# MVP debt — what the MVP lane deferred\n\n"
              "tests red → green, the break categories of its validation.md); that change sets its status to `paid by <change>`.\n\n"
              "| Change | Criteria | Owed | Status |\n|---|---|---|---|\n")
 OWED = "tests red → green per criterion; validation's six break categories"
+
+
+def mock_feedback():
+    spec = importlib.util.spec_from_file_location("mock_feedback", os.path.join(HERE, "mock-feedback.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def design_prompt():
@@ -146,6 +154,13 @@ def check(root):
         if not glob.glob(os.path.join(root, "product", "prototipos", "*.html")):
             problems.append("no mock in product/prototipos/ (a committed HTML page: /product-discovery step 6, or a Claude "
                             "Artifact built from make design-prompt and saved there)")
+        vigentes, vencidas = mock_feedback().aprobaciones(root)
+        for slug, reg in vencidas:
+            problems.append("mock %s changed since its approval (%s): show it again with make mock-feedback FILE=… and, once "
+                            "the person approves, make mock-aprobar FILE=… APROBADO_POR=…" % (slug, os.path.relpath(reg, root)))
+        if not vigentes and not vencidas:
+            problems.append("no approved mock in product/prototipos/: build waits for a person's approval of the mock "
+                            "(make mock-feedback FILE=…, then make mock-aprobar FILE=… APROBADO_POR=…; docs/tracks.md)")
         prompt = os.path.join(root, "product", "design-prompt.md")
         if not os.path.isfile(prompt):
             problems.append("no product/design-prompt.md: run make design-prompt")
