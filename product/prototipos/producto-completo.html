@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlobalHealth · mock del producto completo</title>
+<style>
+:root{--bg:#f0f4f5;--card:#fff;--fg:#212b32;--muted:#4c6272;--pri:#005eb8;--line:#4c6272;--soft:#d8e0e4;
+ --bad:#d5281b;--ok:#007f3b;--warn-fg:#5c4400;--warn-bg:#fff4c2;--sens:#330072}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--pri);color:#fff;padding:14px 18px}
+header h1{margin:0;font-size:19px}header p{margin:2px 0 0;font-size:13px;opacity:.9}
+.app{display:grid;grid-template-columns:260px 1fr;gap:18px;max-width:1180px;margin:0 auto;padding:18px}
+nav{background:var(--card);border-radius:12px;padding:10px;align-self:start;position:sticky;top:12px}
+nav h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 8px 4px}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:8px;font:inherit;
+ color:var(--fg);cursor:pointer}
+nav button[aria-current=true]{background:var(--pri);color:#fff}
+nav .n{display:inline-block;width:22px;color:inherit;opacity:.7}
+main section{display:none;background:var(--card);border-radius:12px;padding:18px 20px}
+main section.activa{display:block}
+h2.t{margin:0 0 4px;font-size:22px}.sub{color:var(--muted);margin:0 0 14px}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;border:2px solid var(--pri);background:var(--pri);color:#fff}
+.btn.sec{background:#fff;color:var(--pri)}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--soft);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0;padding:12px;border:1px solid var(--soft);border-radius:10px}
+label{display:block;font-weight:600;font-size:14px}
+input,select,textarea{width:100%;margin-top:4px;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--fg)}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;background:var(--soft);margin:2px 4px 2px 0}
+.chip.ok{background:#d6f0df;color:var(--ok)}.chip.sens{background:#e9e0f5;color:var(--sens)}
+.estado{display:inline-flex;gap:6px;margin:6px 0 10px}
+.estado span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}
+.estado span.on{background:var(--fg);color:#fff;border-color:var(--fg)}
+.porque{font-size:13px;color:var(--muted);margin-top:3px}
+.aviso{background:var(--warn-bg);color:var(--warn-fg);border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0}
+.tarjeta{border:1px solid var(--soft);border-radius:10px;padding:12px;margin:10px 0}
+.foto{height:150px;border-radius:8px;background:repeating-linear-gradient(45deg,#e6ecef,#e6ecef 10px,#f3f6f7 10px,#f3f6f7 20px);
+ display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.paso{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.paso b{background:var(--pri);color:#fff;border-radius:999px;width:24px;height:24px;
+ display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.app>*{min-width:0}
+@media (max-width:820px){table{display:block;overflow-x:auto}.app{grid-template-columns:1fr}nav{position:static}.dos{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>GlobalHealth · tu expediente de salud</h1>
+  <p>Mock del producto completo. Todos los datos son inventados. El orden del menú es el orden en que se capturan los datos.</p>
+</header>
+<div class="app">
+<nav aria-label="Pantallas">
+  <h2>Catálogos</h2>
+  <button data-ir="perfil"><span class="n">1</span>Perfil básico</button>
+  <button data-ir="antecedentes-familiares"><span class="n">2</span>Antecedentes familiares</button>
+  <button data-ir="enfermedades-pasadas"><span class="n">3</span>Enfermedades pasadas</button>
+  <button data-ir="cirugias"><span class="n">4</span>Cirugías y hospitalizaciones</button>
+  <button data-ir="fracturas"><span class="n">5</span>Fracturas y lesiones</button>
+  <button data-ir="transfusiones"><span class="n">6</span>Transfusiones y grupo sanguíneo</button>
+  <button data-ir="habitos"><span class="n">7</span>Hábitos</button>
+  <button data-ir="diagnosticos"><span class="n">8</span>Diagnósticos</button>
+  <button data-ir="recetas"><span class="n">9</span>Recetas y medicinas</button>
+  <h2>Donde se juntan</h2>
+  <button data-ir="receta-diagnostico"><span class="n">10</span>Receta ↔ diagnóstico</button>
+  <button data-ir="cronicas"><span class="n">11</span>Enfermedades crónicas</button>
+  <h2>Procesos</h2>
+  <button data-ir="captura-foto"><span class="n">12</span>Capturar receta con foto</button>
+  <button data-ir="tomas"><span class="n">13</span>Mis tomas de la semana</button>
+  <button data-ir="resumen-medico"><span class="n">14</span>Resumen para tu médico</button>
+</nav>
+<main>
+
+<section id="perfil" data-seccion="perfil" data-titulo="Perfil básico" data-tipo="catalogo">
+  <h2 class="t">Perfil básico</h2>
+  <p class="sub">Se ofrece una sola vez al empezar. Todo se puede omitir y editar después.</p>
+  <div class="form">
+    <div><label>Fecha de nacimiento<input value="14/03/1990"></label><div class="porque">¿Por qué lo pedimos? Con ella calculamos los años aproximados de tus antecedentes.</div></div>
+    <div><label>Sexo<select><option>Prefiero no decir</option><option selected>Mujer</option><option>Hombre</option></select></label></div>
+    <div><label>Peso actual (kg)<input value="64"></label><div class="porque">Se guarda con fecha; tu médico ve cómo cambia.</div></div>
+    <div><label>Estatura (cm)<input value="162"></label></div>
+    <div><label>Alergias a medicamentos<input value="Penicilina"></label><div class="porque">Es lo primero que pregunta cualquier médico antes de recetar.</div></div>
+    <div><label>Ocupación<input value="Diseñadora gráfica"></label></div>
+    <div><label>Movimiento en el trabajo<select><option selected>Casi todo sentado</option><option>De pie o caminando</option><option>Cargando cosas ligeras</option><option>Trabajo pesado</option></select></label></div>
+  </div>
+  <table><caption class="porque" style="text-align:left">Historial de mediciones</caption>
+    <tr><th>Fecha</th><th>Peso</th><th>Estatura</th></tr>
+    <tr><td>02/12/2026</td><td>64 kg</td><td>162 cm</td></tr>
+    <tr><td>10/06/2026</td><td>66 kg</td><td>162 cm</td></tr>
+  </table>
+  <div class="fila"><button class="btn">Guardar</button><button class="btn sec">Omitir por ahora</button></div>
+</section>
+
+<section id="antecedentes-familiares" data-seccion="antecedentes-familiares" data-titulo="Antecedentes familiares" data-tipo="catalogo">
+  <h2 class="t">Antecedentes familiares</h2>
+  <p class="sub">Qué enfermedades hay en tu familia y de qué lado.</p>
+  <div class="estado"><span>Sin llenar</span><span>Ninguno</span><span class="on">Con registros</span></div>
+  <table>
+    <tr><th>Condición</th><th>Parentesco</th><th>Edad al diagnóstico</th><th></th></tr>
+    <tr><td>Diabetes tipo 2</td><td><span class="chip">Madre</span><span class="chip">Abuelo materno</span></td><td>52</td><td><button class="btn sec">Editar</button></td></tr>
+    <tr><td>Cáncer de mama</td><td><span class="chip">Abuela paterna</span></td><td>No se sabe</td><td><button class="btn sec">Editar</button></td></tr>
+  </table>
+  <div class="form">
+    <div><label>Condición<select><option>Diabetes</option><option>Hipertensión</option><option>Cáncer</option><option>Enfermedad del corazón</option><option>Otra</option></select></label></div>
+    <div><label>Parentesco (varios)<select multiple size="4"><option>Madre</option><option>Padre</option><option>Abuela materna</option><option>Abuelo paterno</option><option>Hermana o hermano</option></select></label></div>
+    <div><label>Edad al diagnóstico (opcional)<input placeholder="Ej. 50"></label></div>
+  </div>
+  <button class="btn">Agregar antecedente</button>
+</section>
+
+<section id="enfermedades-pasadas" data-seccion="enfermedades-pasadas" data-titulo="Enfermedades pasadas" data-tipo="catalogo" data-requiere="perfil">
+  <h2 class="t">Enfermedades pasadas e infecciosas</h2>
+  <p class="sub">"¿Cuántos años tenías?" o "¿ibas en la primaria?": el año aproximado se calcula con tu fecha de nacimiento.</p>
+  <div class="estado"><span>Sin llenar</span><span>Ninguna</span><span class="on">Con registros</span></div>
+  <table>
+    <tr><th>Condición</th><th>Cuándo</th><th>¿Hospitalización?</th><th>Secuelas</th></tr>
+    <tr><td>Varicela</td><td>En la primaria <span class="porque">(≈ 1996–2001)</span></td><td>No</td><td>—</td></tr>
+    <tr><td>Dengue</td><td>A los 27 años <span class="porque">(≈ 2017)</span></td><td>Sí</td><td>Cansancio un mes</td></tr>
+  </table>
+  <div class="form">
+    <div><label>Condición<select><option>Varicela</option><option>Sarampión</option><option>Hepatitis A</option><option>COVID-19 grave</option><option>Dengue</option><option>Otra</option></select></label></div>
+    <div><label>Cuándo<select><option>Edad</option><option>Etapa escolar</option><option>Año</option><option>No recuerdo</option></select></label></div>
+    <div><label>¿Requirió hospitalización?<select><option>Sí</option><option>No</option><option>No sé</option></select></label></div>
+  </div>
+  <button class="btn">Agregar enfermedad</button>
+</section>
+
+<section id="cirugias" data-seccion="cirugias" data-titulo="Cirugías y hospitalizaciones" data-tipo="catalogo" data-requiere="perfil">
+  <h2 class="t">Cirugías y hospitalizaciones</h2>
+  <div class="estado"><span>Sin llenar</span><span>Ninguna</span><span class="on">Con registros</span></div>
+  <table>
+    <tr><th>Qué fue</th><th>Tipo</th><th>Cuándo</th><th>Hospital</th><th>Material implantado</th></tr>
+    <tr><td>Apendicectomía</td><td>Cirugía</td><td>A los 19 años</td><td>Hospital de ejemplo</td><td>—</td></tr>
+  </table>
+  <div class="form">
+    <div><label>Qué fue<input placeholder="Requerido"></label></div>
+    <div><label>Tipo<select><option>Cirugía</option><option>Hospitalización sin cirugía</option></select></label></div>
+    <div><label>Hospital o lugar<input></label><div class="porque">Sirve para pedir tu expediente a ese hospital.</div></div>
+    <div><label>¿Reacción a la anestesia?<select><option>No</option><option>Sí</option><option>No sé</option></select></label></div>
+    <div><label>Material implantado<input placeholder="Placa, prótesis, marcapasos"></label></div>
+  </div>
+  <button class="btn">Agregar</button>
+</section>
+
+<section id="fracturas" data-seccion="fracturas" data-titulo="Fracturas y lesiones" data-tipo="catalogo" data-requiere="perfil">
+  <h2 class="t">Fracturas y lesiones</h2>
+  <div class="estado"><span>Sin llenar</span><span class="on">Ninguna</span><span>Con registros</span></div>
+  <p class="aviso">Marcaste "Ninguna": tu médico verá "traumáticos: negados". Agregar una la quita.</p>
+  <div class="form">
+    <div><label>Qué hueso o lesión<input placeholder="Requerido"></label></div>
+    <div><label>Lado<select><option>Izquierdo</option><option>Derecho</option><option>Ambos</option><option>No aplica</option></select></label></div>
+    <div><label>¿Requirió cirugía?<select><option>No</option><option>Sí</option></select></label></div>
+  </div>
+  <button class="btn sec">Agregar fractura</button>
+</section>
+
+<section id="transfusiones" data-seccion="transfusiones" data-titulo="Transfusiones y grupo sanguíneo" data-tipo="catalogo">
+  <h2 class="t">Transfusiones y grupo sanguíneo</h2>
+  <div class="form">
+    <div><label>Grupo sanguíneo<select><option>No lo sé</option><option selected>O+</option><option>O−</option><option>A+</option><option>B+</option><option>AB+</option></select></label><div class="porque">Un solo dato tuyo; el estudio que lo respalde va como adjunto.</div></div>
+  </div>
+  <div class="estado"><span>Sin llenar</span><span class="on">Ninguna</span><span>Con registros</span></div>
+  <button class="btn sec">Agregar transfusión</button>
+</section>
+
+<section id="habitos" data-seccion="habitos" data-titulo="Hábitos" data-tipo="catalogo">
+  <h2 class="t">Hábitos</h2>
+  <p class="sub">Cuestionario. Cada respuesta pide solo sus preguntas.</p>
+  <div class="dos">
+    <div class="tarjeta"><b>Alcohol</b><p><span class="chip">Nunca</span><span class="chip">Lo dejé</span><span class="chip ok">Actual</span></p>
+      <label>¿Con qué frecuencia toma una bebida con alcohol?<select><option>2 a 4 veces al mes</option></select></label>
+      <label>¿Sobre todo fines de semana?<select><option>Sí</option></select></label></div>
+    <div class="tarjeta"><b>Tabaco</b><p><span class="chip ok">Nunca</span><span class="chip">Antes</span><span class="chip">Actual</span></p></div>
+    <div class="tarjeta"><b>Humo de tabaco ajeno</b><p><span class="chip">Casa</span><span class="chip ok">Trabajo o escuela</span></p>
+      <label>Días por semana<input value="2"></label></div>
+    <div class="tarjeta"><b>Ejercicio</b>
+      <label><input type="checkbox" checked style="width:auto"> Caminar · 5 días · 30 min</label>
+      <label><input type="checkbox" checked style="width:auto"> Bicicleta · 2 días · 45 min</label>
+      <label><input type="checkbox" style="width:auto"> Nadar</label></div>
+    <div class="tarjeta"><b>Sueño</b><label>Horas en un día<input value="7"></label></div>
+    <div class="tarjeta"><b>Humo de leña</b><p><span class="chip ok">Nunca</span><span class="chip">Antes</span><span class="chip">Actual</span></p></div>
+  </div>
+  <button class="btn">Guardar</button>
+</section>
+
+<section id="diagnosticos" data-seccion="diagnosticos" data-titulo="Diagnósticos" data-tipo="catalogo">
+  <h2 class="t">Diagnósticos</h2>
+  <p class="sub">Lo que un médico te dijo, aunque no venga escrito en la receta.</p>
+  <table>
+    <tr><th>Diagnóstico</th><th>Fecha</th><th>Quién lo dio</th><th>Respaldo</th></tr>
+    <tr><td>Hipotiroidismo</td><td>05/02/2025</td><td>Dra. Ejemplo Uno</td><td><span class="chip ok">Estudio adjunto</span></td></tr>
+    <tr><td>Faringitis</td><td>18/11/2026</td><td>Dr. Ejemplo Dos</td><td><span class="chip">Te lo dijeron de voz</span></td></tr>
+  </table>
+  <div class="form">
+    <div><label>Diagnóstico<input></label></div>
+    <div><label>Fecha<input placeholder="dd/mm/aaaa"></label></div>
+    <div><label>Médico<input></label></div>
+    <div><label>Adjunto (opcional)<input type="file"></label></div>
+  </div>
+  <button class="btn">Agregar diagnóstico</button>
+</section>
+
+<section id="recetas" data-seccion="recetas" data-titulo="Recetas y medicinas" data-tipo="catalogo">
+  <h2 class="t">Recetas y medicinas</h2>
+  <p class="sub">Una receta trae una o varias medicinas. La vigencia y el diagnóstico son opcionales.</p>
+  <div class="tarjeta">
+    <div class="fila" style="justify-content:space-between"><b>Receta del 18/11/2026 · Dr. Ejemplo Dos · Cédula 0000000</b><span class="chip">1 foto</span></div>
+    <table>
+      <tr><th>Medicina</th><th>Dosis</th><th>Frecuencia</th><th>Duración</th><th>Vía</th></tr>
+      <tr><td>Amoxicilina 500 mg</td><td>1 cápsula</td><td>Cada 8 h</td><td>7 días</td><td>Oral</td></tr>
+      <tr><td>Paracetamol 500 mg</td><td>1 tableta</td><td>Si hay fiebre, cada 6 h</td><td>Hasta 3 días</td><td>Oral</td></tr>
+    </table>
+    <p class="aviso">Tienes alergia a penicilina registrada en tu perfil. Avísale a tu médico sobre la amoxicilina.</p>
+  </div>
+  <div class="fila"><button class="btn">Nueva receta</button><button class="btn sec">Subir foto</button></div>
+</section>
+
+<section id="receta-diagnostico" data-seccion="receta-diagnostico" data-titulo="Receta ↔ diagnóstico" data-tipo="convergencia" data-requiere="recetas,diagnosticos">
+  <h2 class="t">Enlazar una receta con su diagnóstico</h2>
+  <p class="sub">Solo un tercio de las recetas trae el diagnóstico escrito. Aquí lo enlazas cuando te lo dijeron de voz.</p>
+  <div class="dos">
+    <div class="tarjeta"><b>Receta</b><select><option>18/11/2026 · Amoxicilina, Paracetamol</option><option>02/09/2026 · Levotiroxina</option></select></div>
+    <div class="tarjeta"><b>Diagnóstico</b><select><option>Faringitis (18/11/2026)</option><option>Hipotiroidismo (05/02/2025)</option><option>+ Nuevo diagnóstico</option></select></div>
+  </div>
+  <table>
+    <tr><th>Receta</th><th>Diagnóstico enlazado</th></tr>
+    <tr><td>02/09/2026 · Levotiroxina</td><td><span class="chip ok">Hipotiroidismo</span></td></tr>
+    <tr><td>18/11/2026 · Amoxicilina, Paracetamol</td><td><span class="chip">Sin enlazar</span></td></tr>
+  </table>
+  <button class="btn">Enlazar</button>
+</section>
+
+<section id="cronicas" data-seccion="cronicas" data-titulo="Enfermedades crónicas" data-tipo="convergencia" data-requiere="diagnosticos,perfil">
+  <h2 class="t">Enfermedades crónicas</h2>
+  <p class="sub">Cada una puede enlazarse al diagnóstico que la respalda.</p>
+  <table>
+    <tr><th>Condición</th><th>Desde</th><th>Estado</th><th>Diagnóstico que la respalda</th></tr>
+    <tr><td>Hipotiroidismo</td><td>A los 34 años</td><td>Activa</td><td><span class="chip ok">Hipotiroidismo · 05/02/2025</span></td></tr>
+    <tr><td>Ansiedad <span class="chip sens">Salud mental</span></td><td>En la prepa</td><td>Ya no la tengo</td><td>—</td></tr>
+  </table>
+  <p class="porque">Las de salud mental se guardan marcadas: tú decides si aparecen en lo que compartes.</p>
+  <button class="btn">Agregar enfermedad crónica</button>
+</section>
+
+<section id="captura-foto" data-seccion="captura-foto" data-titulo="Capturar receta con foto" data-tipo="proceso" data-requiere="recetas">
+  <h2 class="t">Capturar una receta con foto</h2>
+  <div class="paso"><b>1</b><div>Toma o sube la foto. Puedes agregar el reverso.</div></div>
+  <div class="paso"><b>2</b><div>La app reconoce las medicinas. Tú confirmas o corriges cada una.</div></div>
+  <div class="paso"><b>3</b><div>Si el médico te dijo el diagnóstico, lo escribes con tus palabras.</div></div>
+  <div class="dos">
+    <div class="foto">Foto de receta (ejemplo)</div>
+    <div class="tarjeta"><b>Lo que la app reconoció</b>
+      <p>Amoxicilina 500 mg · cada 8 h · 7 días <span class="chip ok">Confirmada</span></p>
+      <p>Paracetamol 500 mg · si hay fiebre <span class="chip">Revisar</span></p>
+      <label>Tus palabras (opcional)<textarea>Me dijo que era de la garganta</textarea></label></div>
+  </div>
+  <button class="btn">Guardar receta</button>
+</section>
+
+<section id="tomas" data-seccion="tomas" data-titulo="Mis tomas de la semana" data-tipo="proceso" data-requiere="recetas">
+  <h2 class="t">Mis tomas de la semana</h2>
+  <p class="sub">Cuenta semanal, sin rachas.</p>
+  <div class="tarjeta"><b>12 de 14 tomas esta semana</b>
+    <table><tr><th>Medicina</th><th>Hoy</th></tr>
+      <tr><td>Amoxicilina · 8:00</td><td><span class="chip ok">Tomada</span></td></tr>
+      <tr><td>Amoxicilina · 16:00</td><td><button class="btn sec">Registrar</button></td></tr>
+    </table></div>
+</section>
+
+<section id="resumen-medico" data-seccion="resumen-medico" data-titulo="Resumen para tu médico" data-tipo="proceso" data-requiere="perfil,antecedentes-familiares,enfermedades-pasadas,cronicas,recetas">
+  <h2 class="t">Resumen para tu médico</h2>
+  <p class="sub">Lo que tu médico necesita en una página, en el orden de una historia clínica.</p>
+  <div class="tarjeta">
+    <p><b>Mujer, 36 años · 64 kg · 162 cm · O+</b> · Alergia: penicilina</p>
+    <p><b>Heredofamiliares:</b> diabetes tipo 2 (madre, abuelo materno); cáncer de mama (abuela paterna)</p>
+    <p><b>Patológicos:</b> varicela (infancia), dengue con hospitalización (≈ 2017), apendicectomía (≈ 2009); traumáticos y transfusionales: negados</p>
+    <p><b>Crónicos:</b> hipotiroidismo, activa</p>
+    <p><b>Medicación actual:</b> levotiroxina; amoxicilina 500 mg cada 8 h hasta el 25/11</p>
+  </div>
+  <div class="form">
+    <div><label><input type="checkbox" style="width:auto"> Incluir salud mental</label></div>
+    <div><label>Compartir por<select><option>Enlace que vence en 24 h</option><option>PDF</option></select></label></div>
+  </div>
+  <button class="btn">Compartir con mi médico</button>
+</section>
+
+</main>
+</div>
+<script>
+(function(){
+  var botones = document.querySelectorAll('nav button');
+  function ir(id){
+    document.querySelectorAll('main section').forEach(function(s){ s.classList.toggle('activa', s.id === id); });
+    botones.forEach(function(b){ b.setAttribute('aria-current', b.getAttribute('data-ir') === id ? 'true' : 'false'); });
+    history.replaceState(null, '', '#' + id);
+  }
+  botones.forEach(function(b){ b.addEventListener('click', function(){ ir(b.getAttribute('data-ir')); }); });
+  ir((location.hash || '#perfil').slice(1));
+})();
+</script>
+<!-- harness:mock-feedback:start -->
+<style id="mf-estilo">
+.mf-barra{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;background:#111827;color:#f9fafb;
+ font:14px/1.4 system-ui,-apple-system,sans-serif;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);padding:10px 14px}
+.mf-barra *{box-sizing:border-box}.mf-fila{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.mf-barra b{font-weight:600}.mf-barra button{font:inherit;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.mf-copiar{background:#fbbf24;color:#111827}.mf-aprobar{background:#10b981;color:#052e16}.mf-plegar{background:#374151;color:#f9fafb}
+.mf-det{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 18px;max-height:40vh;overflow:auto}
+.mf-det ol{margin:4px 0 0 18px;padding:0}.mf-aviso{color:#fbbf24}.mf-estado{color:#a7f3d0}
+.mf-barra.mf-plegada .mf-det,.mf-barra:not(.mf-abierta) .mf-det{display:none}.mf-det-btn{background:#374151;color:#f9fafb}
+.mf-caja{margin:12px 0 4px;border:2px dashed #fbbf24;border-radius:10px;padding:10px;background:#fffbeb;color:#111827;
+ font:13px/1.4 system-ui,-apple-system,sans-serif}
+.mf-caja textarea{width:100%;min-height:64px;margin-top:6px;font:inherit;border:1px solid #d1d5db;border-radius:6px;padding:6px}
+.mf-etq{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;margin-right:6px}
+.mf-sim{background:#e5e7eb;color:#374151}.mf-real{background:#d1fae5;color:#065f46}.mf-tipo{background:#e0e7ff;color:#3730a3}
+body{padding-bottom:140px}
+</style>
+<script type="application/json" id="mf-datos">{"slug": "producto-completo", "version": 1, "cambios": "Primera versión del producto completo: 9 catálogos, 2 pantallas donde se juntan y 3 procesos, con datos inventados.", "huella": "b3f1a8182c51e6b9bd1cfb34c1c1442d3d2057982ff302b25ce116a660dcce51", "lang": "es", "secciones": [{"id": "perfil", "titulo": "Perfil básico", "tipo": "catalogo", "requiere": [], "requiere_titulos": [], "origen": "simulado", "fuente": ""}, {"id": "antecedentes-familiares", "titulo": "Antecedentes familiares", "tipo": "catalogo", "requiere": [], "requiere_titulos": [], "origen": "simulado", "fuente": ""}, {"id": "enfermedades-pasadas", "titulo": "Enfermedades pasadas", "tipo": "catalogo", "requiere": ["perfil"], "requiere_titulos": ["Perfil básico"], "origen": "simulado", "fuente": ""}, {"id": "cirugias", "titulo": "Cirugías y hospitalizaciones", "tipo": "catalogo", "requiere": ["perfil"], "requiere_titulos": ["Perfil básico"], "origen": "simulado", "fuente": ""}, {"id": "fracturas", "titulo": "Fracturas y lesiones", "tipo": "catalogo", "requiere": ["perfil"], "requiere_titulos": ["Perfil básico"], "origen": "simulado", "fuente": ""}, {"id": "transfusiones", "titulo": "Transfusiones y grupo sanguíneo", "tipo": "catalogo", "requiere": [], "requiere_titulos": [], "origen": "simulado", "fuente": ""}, {"id": "habitos", "titulo": "Hábitos", "tipo": "catalogo", "requiere": [], "requiere_titulos": [], "origen": "simulado", "fuente": ""}, {"id": "diagnosticos", "titulo": "Diagnósticos", "tipo": "catalogo", "requiere": [], "requiere_titulos": [], "origen": "simulado", "fuente": ""}, {"id": "recetas", "titulo": "Recetas y medicinas", "tipo": "catalogo", "requiere": [], "requiere_titulos": [], "origen": "simulado", "fuente": ""}, {"id": "receta-diagnostico", "titulo": "Receta ↔ diagnóstico", "tipo": "convergencia", "requiere": ["recetas", "diagnosticos"], "requiere_titulos": ["Recetas y medicinas", "Diagnósticos"], "origen": "simulado", "fuente": ""}, {"id": "cronicas", "titulo": "Enfermedades crónicas", "tipo": "convergencia", "requiere": ["diagnosticos", "perfil"], "requiere_titulos": ["Diagnósticos", "Perfil básico"], "origen": "simulado", "fuente": ""}, {"id": "captura-foto", "titulo": "Capturar receta con foto", "tipo": "proceso", "requiere": ["recetas"], "requiere_titulos": ["Recetas y medicinas"], "origen": "simulado", "fuente": ""}, {"id": "tomas", "titulo": "Mis tomas de la semana", "tipo": "proceso", "requiere": ["recetas"], "requiere_titulos": ["Recetas y medicinas"], "origen": "simulado", "fuente": ""}, {"id": "resumen-medico", "titulo": "Resumen para tu médico", "tipo": "proceso", "requiere": ["perfil", "antecedentes-familiares", "enfermedades-pasadas", "cronicas", "recetas"], "requiere_titulos": ["Perfil básico", "Antecedentes familiares", "Enfermedades pasadas", "Enfermedades crónicas", "Recetas y medicinas"], "origen": "simulado", "fuente": ""}], "orden": [{"id": "perfil", "titulo": "Perfil básico", "tipo": "catalogo"}, {"id": "antecedentes-familiares", "titulo": "Antecedentes familiares", "tipo": "catalogo"}, {"id": "enfermedades-pasadas", "titulo": "Enfermedades pasadas", "tipo": "catalogo"}, {"id": "cirugias", "titulo": "Cirugías y hospitalizaciones", "tipo": "catalogo"}, {"id": "fracturas", "titulo": "Fracturas y lesiones", "tipo": "catalogo"}, {"id": "transfusiones", "titulo": "Transfusiones y grupo sanguíneo", "tipo": "catalogo"}, {"id": "habitos", "titulo": "Hábitos", "tipo": "catalogo"}, {"id": "diagnosticos", "titulo": "Diagnósticos", "tipo": "catalogo"}, {"id": "recetas", "titulo": "Recetas y medicinas", "tipo": "catalogo"}, {"id": "receta-diagnostico", "titulo": "Receta ↔ diagnóstico", "tipo": "convergencia"}, {"id": "cronicas", "titulo": "Enfermedades crónicas", "tipo": "convergencia"}, {"id": "captura-foto", "titulo": "Capturar receta con foto", "tipo": "proceso"}, {"id": "tomas", "titulo": "Mis tomas de la semana", "tipo": "proceso"}, {"id": "resumen-medico", "titulo": "Resumen para tu médico", "tipo": "proceso"}], "textos": {"mock": "Mock", "version": "versión", "cambios": "Cambios en esta versión", "sin_cambios": "Primera versión", "copiar": "Copiar feedback", "aprobar": "Aprobar mock", "orden": "Orden de captura", "origen": "Origen de datos", "simulado": "simulado", "real": "real", "requiere": "Requiere", "feedback": "Feedback de esta sección", "placeholder": "¿Qué cambiarías aquí? Puedes referirte a otra sección por su nombre.", "copiado": "Copiado: pégalo en el chat", "vacio": "Aún no hay feedback escrito", "nombre": "¿Quién aprueba? (tu nombre)", "aprobado_copiado": "Aprobación copiada: pégala en el chat", "sin_memoria": "Este navegador no guarda el feedback al recargar: cópialo antes de cerrar", "todo_simulado": "Todo simulado", "simuladas": "simuladas", "reales": "reales", "catalogo": "catálogo", "convergencia": "convergencia", "proceso": "proceso", "feedback_de": "Feedback del mock", "apruebo": "Apruebo el mock", "huella": "huella", "por": "Aprobado por", "corre": "Registro", "ocultar": "Ocultar capa", "mostrar": "Revisión", "detalles": "Orden y origen"}}</script>
+<script>
+(function(){
+  var D = JSON.parse(document.getElementById('mf-datos').textContent), T = D.textos;
+  var clave = function(id){ return 'mock:' + D.slug + ':' + id; };
+  var memoria = true;
+  try { localStorage.setItem('mf:prueba', '1'); localStorage.removeItem('mf:prueba'); } catch (e) { memoria = false; }
+  var el = function(tag, cls, txt){ var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  var porId = {}; D.secciones.forEach(function(s){ porId[s.id] = s; });
+  document.querySelectorAll('[data-seccion]').forEach(function(nodo){
+    var s = porId[nodo.getAttribute('data-seccion')]; if (!s) return;
+    var caja = el('div', 'mf-caja'); caja.setAttribute('data-mf-caja', s.id);
+    var cab = el('div');
+    cab.appendChild(el('span', 'mf-etq ' + (s.origen === 'real' ? 'mf-real' : 'mf-sim'),
+      s.origen === 'real' ? T.real + (s.fuente ? ': ' + s.fuente : '') : T.simulado));
+    cab.appendChild(el('span', 'mf-etq mf-tipo', T[s.tipo] || s.tipo));
+    cab.appendChild(el('b', null, s.titulo));
+    caja.appendChild(cab);
+    if (s.requiere_titulos.length) caja.appendChild(el('div', null, T.requiere + ': ' + s.requiere_titulos.join(', ')));
+    var area = el('textarea'); area.setAttribute('data-mf-feedback', s.id); area.placeholder = T.placeholder;
+    area.setAttribute('aria-label', T.feedback + ': ' + s.titulo);
+    if (memoria) { area.value = localStorage.getItem(clave(s.id)) || ''; }
+    area.addEventListener('input', function(){ if (memoria) { try { localStorage.setItem(clave(s.id), area.value); } catch (e) {} } });
+    caja.appendChild(area);
+    nodo.appendChild(caja);
+  });
+  var barra = el('div', 'mf-barra'); barra.setAttribute('data-mf-barra', '');
+  var fila = el('div', 'mf-fila');
+  fila.appendChild(el('b', null, T.mock + ' ' + D.slug + ' · ' + T.version + ' ' + D.version));
+  var reales = D.secciones.filter(function(s){ return s.origen === 'real'; });
+  fila.appendChild(el('span', null, reales.length ? (reales.length + ' ' + T.reales + ' · ' + (D.secciones.length - reales.length) + ' ' + T.simuladas) : T.todo_simulado));
+  var estado = el('span', 'mf-estado'); estado.setAttribute('aria-live', 'polite');
+  var bCopiar = el('button', 'mf-copiar', T.copiar); bCopiar.setAttribute('data-mf-accion', 'copiar');
+  var bAprobar = el('button', 'mf-aprobar', T.aprobar); bAprobar.setAttribute('data-mf-accion', 'aprobar');
+  var bPlegar = el('button', 'mf-plegar', T.ocultar);
+  var bDet = el('button', 'mf-det-btn', T.detalles); bDet.setAttribute('aria-expanded', 'false');
+  bDet.addEventListener('click', function(){ var a = barra.classList.toggle('mf-abierta'); bDet.setAttribute('aria-expanded', a ? 'true' : 'false'); });
+  fila.appendChild(bCopiar); fila.appendChild(bAprobar); fila.appendChild(bDet); fila.appendChild(bPlegar); fila.appendChild(estado);
+  if (!memoria) fila.appendChild(el('span', 'mf-aviso', T.sin_memoria));
+  barra.appendChild(fila);
+  var det = el('div', 'mf-det');
+  var c1 = el('div'); c1.appendChild(el('b', null, T.cambios)); c1.appendChild(el('div', null, D.cambios || T.sin_cambios)); det.appendChild(c1);
+  var c2 = el('div'); c2.appendChild(el('b', null, T.orden)); var ol = el('ol');
+  D.orden.forEach(function(s){ ol.appendChild(el('li', null, s.titulo + ' (' + (T[s.tipo] || s.tipo) + ')')); });
+  c2.appendChild(ol); det.appendChild(c2);
+  var c3 = el('div'); c3.appendChild(el('b', null, T.origen)); var ul = el('ul');
+  if (!reales.length) ul.appendChild(el('li', null, T.todo_simulado));
+  reales.forEach(function(s){ ul.appendChild(el('li', null, s.titulo + ': ' + (s.fuente || T.real))); });
+  c3.appendChild(ul); det.appendChild(c3);
+  barra.appendChild(det);
+  document.body.appendChild(barra);
+  var avisar = function(t){ estado.textContent = t; };
+  var copiar = function(texto, ok){
+    var hecho = function(){ avisar(ok); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(hecho, function(){ respaldo(texto); hecho(); });
+    } else { respaldo(texto); hecho(); }
+  };
+  var respaldo = function(texto){
+    var a = el('textarea'); a.value = texto; document.body.appendChild(a); a.select();
+    try { document.execCommand('copy'); } catch (e) {} a.remove();
+  };
+  bCopiar.addEventListener('click', function(){
+    var partes = [];
+    D.secciones.forEach(function(s){
+      var a = document.querySelector('[data-mf-feedback="' + s.id + '"]');
+      var v = a ? a.value.trim() : '';
+      if (v) partes.push('## ' + s.titulo + ' (' + s.id + ')\n' + v);
+    });
+    if (!partes.length) { avisar(T.vacio); return; }
+    copiar(T.feedback_de + ' ' + D.slug + ' · v' + D.version + '\n\n' + partes.join('\n\n') + '\n', T.copiado);
+  });
+  bAprobar.addEventListener('click', function(){
+    var nombre = (window.prompt(T.nombre) || '').trim(); if (!nombre) return;
+    var ruta = 'product/prototipos/' + D.slug + '.html';
+    copiar(T.apruebo + ' ' + D.slug + ' · v' + D.version + ' (' + T.huella + ' ' + D.huella.slice(0, 12) + '). ' + T.por + ': ' + nombre +
+      '.\n' + T.corre + ': make mock-aprobar FILE=' + ruta + ' APROBADO_POR="' + nombre + '"\n', T.aprobado_copiado);
+  });
+  bPlegar.addEventListener('click', function(){
+    var plegada = barra.classList.toggle('mf-plegada');
+    bPlegar.textContent = plegada ? T.mostrar : T.ocultar;
+    document.querySelectorAll('[data-mf-caja]').forEach(function(c){ c.style.display = plegada ? 'none' : ''; });
+  });
+})();
+</script>
+<!-- harness:mock-feedback:end -->
+</body>
+</html>
