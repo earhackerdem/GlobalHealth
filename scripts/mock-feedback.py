@@ -15,6 +15,10 @@ Usage:
   python3 scripts/mock-feedback.py MOCK.html [--version N] [--cambios TEXT]   inject or refresh the layer
   python3 scripts/mock-feedback.py MOCK.html --check                         validate and print the capture order
   python3 scripts/mock-feedback.py --aprobar MOCK.html --por NAME            write <slug>.aprobado.md next to the mock
+  python3 scripts/mock-feedback.py --capa-app REVISION.json                  print the layer for a screen of the real app
+  python3 scripts/mock-feedback.py --aprobar-app REVISION.json --por NAME    approve that screen: commit + screenshots
+A screen of the app is described by a JSON file (slug, version, cambios, ruta, codigo, secciones); its fingerprint is
+sha256 of the files under `codigo`, so changing the screen expires the approval and unrelated commits don't.
 Exit 0 ok · 1 the marks are wrong (nothing written) · 2 usage
 """
 import argparse
@@ -25,6 +29,7 @@ import html as htmlmod
 import json
 import os
 import re
+import subprocess
 import sys
 from html.parser import HTMLParser
 
@@ -163,7 +168,7 @@ def validar(texto):
     return secciones, orden, lang, errores
 
 
-def construir_capa(slug, version, cambios, secciones, orden, lang, hue):
+def construir_capa(slug, version, cambios, secciones, orden, lang, hue, app=None):
     t = TEXTOS[lang]
     datos = {
         "slug": slug, "version": version, "cambios": cambios, "huella": hue, "lang": lang,
@@ -172,6 +177,8 @@ def construir_capa(slug, version, cambios, secciones, orden, lang, hue):
         "orden": [{"id": s["id"], "titulo": s["titulo"], "tipo": s["tipo"]} for s in orden],
         "textos": t,
     }
+    if app:
+        datos["app"] = app
     js_datos = json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
     return START + "\n" + ESTILO + '\n<script type="application/json" id="mf-datos">' + js_datos + "</script>\n" + \
         "<script>" + SCRIPT_JS + "</script>\n" + END + "\n"
@@ -212,6 +219,61 @@ def aprobar(ruta, por, hoy=None):
     return destino
 
 
+def huella_codigo(raiz, rutas):
+    h = hashlib.sha256()
+    archivos = []
+    for ruta in rutas:
+        completa = os.path.join(raiz, ruta)
+        if os.path.isdir(completa):
+            for base, _, nombres in os.walk(completa):
+                archivos += [os.path.relpath(os.path.join(base, n), raiz) for n in nombres if not n.startswith(".")]
+        elif os.path.isfile(completa):
+            archivos.append(ruta)
+    for rel in sorted(archivos):
+        with open(os.path.join(raiz, rel), "rb") as f:
+            h.update(rel.replace(os.sep, "/").encode() + b"\0" + hashlib.sha256(f.read()).digest())
+    return h.hexdigest()
+
+
+def capa_app(ruta_json):
+    r = json.load(open(ruta_json, encoding="utf-8"))
+    secciones = [{"id": s["id"], "titulo": s["titulo"], "tipo": s.get("tipo", "proceso"), "requiere": [],
+                  "requiere_titulos": [], "origen": "simulado", "fuente": "", "pos": i}
+                 for i, s in enumerate(r["secciones"])]
+    orden, _ = ordenar(secciones)
+    raiz = raiz_repo(ruta_json)
+    return construir_capa(r["slug"], r["version"], r.get("cambios", ""), secciones, orden, "es",
+                          huella_codigo(raiz, r["codigo"]), app={"ruta": r["ruta"]})
+
+
+def raiz_repo(ruta):
+    return subprocess.check_output(["git", "-C", os.path.dirname(os.path.abspath(ruta)), "rev-parse", "--show-toplevel"],
+                                   text=True).strip()
+
+
+def aprobar_app(ruta_json, por, hoy=None):
+    r = json.load(open(ruta_json, encoding="utf-8"))
+    raiz = raiz_repo(ruta_json)
+    sucio = subprocess.check_output(["git", "-C", raiz, "status", "--porcelain", "--", "frontend"], text=True).strip()
+    if sucio:
+        raise SystemExit("✗ frontend/ has uncommitted changes: the approval points at a commit, commit them first\n" + sucio)
+    commit = subprocess.check_output(["git", "-C", raiz, "rev-parse", "HEAD"], text=True).strip()
+    prototipos = os.path.join(raiz, "product", "prototipos")
+    carpeta = os.path.join(prototipos, r["slug"])
+    os.makedirs(carpeta, exist_ok=True)
+    subprocess.run(["node", "mock/screenshots.mjs", r["ruta"], carpeta], cwd=os.path.join(raiz, "frontend"), check=True)
+    destino = os.path.join(prototipos, r["slug"] + ".aprobado.md")
+    fecha = hoy or datetime.date.today().isoformat()
+    with open(destino, "w", encoding="utf-8") as f:
+        f.write("---\nmock: %s\ntipo: app\nversion: %s\naprobado_por: %s\nfecha: %s\ncommit: %s\ncodigo: %s\nhuella: %s\n---\n"
+                "%s aprobó la pantalla `%s` de la app (versión %s) en el commit `%s`. Si cambia su código, la aprobación "
+                "deja de valer: `make track-check` lo dice y se renueva con `make mock-aprobar-app`.\n\n"
+                "![Escritorio](%s/escritorio.png)\n\n![Celular](%s/celular.png)\n"
+                % (r["ruta"], r["version"], por, fecha, commit, json.dumps(r["codigo"]), huella_codigo(raiz, r["codigo"]),
+                   por, r["ruta"], r["version"], commit[:7], r["slug"], r["slug"]))
+    return destino
+
+
 def aprobaciones(raiz):
     """→ (vigentes, vencidas): each (slug, path of the record). For scripts/track.py check."""
     carpeta = os.path.join(raiz, "product", "prototipos")
@@ -225,6 +287,10 @@ def aprobaciones(raiz):
         campos = dict(re.findall(r"^(\w+):\s*(.*)$", open(reg, encoding="utf-8").read().split("\n---", 1)[0], re.M))
         mock = os.path.join(carpeta, campos.get("mock") or nombre.replace(".aprobado.md", ".html"))
         slug = nombre[: -len(".aprobado.md")]
+        if campos.get("tipo") == "app":
+            igual = huella_codigo(raiz, json.loads(campos.get("codigo") or "[]")) == campos.get("huella")
+            (vigentes if igual else vencidas).append((slug, reg))
+            continue
         if os.path.isfile(mock) and huella(open(mock, encoding="utf-8").read()) == campos.get("huella"):
             vigentes.append((slug, reg))
         else:
@@ -240,7 +306,18 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--aprobar", metavar="MOCK")
     ap.add_argument("--por")
+    ap.add_argument("--capa-app", metavar="JSON")
+    ap.add_argument("--aprobar-app", metavar="JSON")
     a = ap.parse_args(argv)
+    if a.capa_app:
+        sys.stdout.write(capa_app(a.capa_app))
+        return 0
+    if a.aprobar_app:
+        if not (a.por or "").strip():
+            print("✗ --por <name> is required: the person who approves, in their own words", file=sys.stderr)
+            return 2
+        print("✓ approval recorded: %s" % aprobar_app(a.aprobar_app, a.por.strip()))
+        return 0
     if a.aprobar:
         if not (a.por or "").strip():
             print("✗ --por <name> is required: the person who approves, in their own words", file=sys.stderr)
@@ -274,6 +351,7 @@ def main(argv=None):
 ESTILO = """<style id="mf-estilo">
 .mf-barra{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;background:#111827;color:#f9fafb;
  font:14px/1.4 system-ui,-apple-system,sans-serif;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);padding:10px 14px}
+.mf-barra[hidden]{display:none}
 .mf-barra *{box-sizing:border-box}.mf-fila{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .mf-barra b{font-weight:600}.mf-barra button{font:inherit;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
 .mf-copiar{background:#fbbf24;color:#111827}.mf-aprobar{background:#10b981;color:#052e16}.mf-plegar{background:#374151;color:#f9fafb}
@@ -296,9 +374,11 @@ SCRIPT_JS = r"""
   try { localStorage.setItem('mf:prueba', '1'); localStorage.removeItem('mf:prueba'); } catch (e) { memoria = false; }
   var el = function(tag, cls, txt){ var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
   var porId = {}; D.secciones.forEach(function(s){ porId[s.id] = s; });
-  document.querySelectorAll('[data-seccion]').forEach(function(nodo){
-    var s = porId[nodo.getAttribute('data-seccion')]; if (!s) return;
+  var borrador = {}, plegada = false;
+  var decorar = function(nodo){
+    var s = porId[nodo.getAttribute('data-seccion')]; if (!s || nodo.querySelector('[data-mf-caja]')) return;
     var caja = el('div', 'mf-caja'); caja.setAttribute('data-mf-caja', s.id);
+    if (plegada) caja.style.display = 'none';
     var cab = el('div');
     cab.appendChild(el('span', 'mf-etq ' + (s.origen === 'real' ? 'mf-real' : 'mf-sim'),
       s.origen === 'real' ? T.real + (s.fuente ? ': ' + s.fuente : '') : T.simulado));
@@ -308,11 +388,13 @@ SCRIPT_JS = r"""
     if (s.requiere_titulos.length) caja.appendChild(el('div', null, T.requiere + ': ' + s.requiere_titulos.join(', ')));
     var area = el('textarea'); area.setAttribute('data-mf-feedback', s.id); area.placeholder = T.placeholder;
     area.setAttribute('aria-label', T.feedback + ': ' + s.titulo);
-    if (memoria) { area.value = localStorage.getItem(clave(s.id)) || ''; }
-    area.addEventListener('input', function(){ if (memoria) { try { localStorage.setItem(clave(s.id), area.value); } catch (e) {} } });
+    area.value = (memoria ? localStorage.getItem(clave(s.id)) : borrador[s.id]) || '';
+    area.addEventListener('input', function(){ borrador[s.id] = area.value; if (memoria) { try { localStorage.setItem(clave(s.id), area.value); } catch (e) {} } });
     caja.appendChild(area);
     nodo.appendChild(caja);
-  });
+  };
+  var decorarTodo = function(){ document.querySelectorAll('[data-seccion]').forEach(decorar); };
+  decorarTodo();
   var barra = el('div', 'mf-barra'); barra.setAttribute('data-mf-barra', '');
   var fila = el('div', 'mf-fila');
   fila.appendChild(el('b', null, T.mock + ' ' + D.slug + ' · ' + T.version + ' ' + D.version));
@@ -338,6 +420,11 @@ SCRIPT_JS = r"""
   c3.appendChild(ul); det.appendChild(c3);
   barra.appendChild(det);
   document.body.appendChild(barra);
+  if (D.app) {
+    var alCambiar = function(){ decorarTodo(); var fuera = location.pathname !== D.app.ruta; if (barra.hidden !== fuera) barra.hidden = fuera; };
+    new MutationObserver(alCambiar).observe(document.body, {childList: true, subtree: true});
+    alCambiar();
+  }
   var avisar = function(t){ estado.textContent = t; };
   var copiar = function(texto, ok){
     var hecho = function(){ avisar(ok); };
@@ -361,12 +448,12 @@ SCRIPT_JS = r"""
   });
   bAprobar.addEventListener('click', function(){
     var nombre = (window.prompt(T.nombre) || '').trim(); if (!nombre) return;
-    var ruta = 'product/prototipos/' + D.slug + '.html';
+    var orden = D.app ? 'make mock-aprobar-app SLUG=' + D.slug : 'make mock-aprobar FILE=product/prototipos/' + D.slug + '.html';
     copiar(T.apruebo + ' ' + D.slug + ' · v' + D.version + ' (' + T.huella + ' ' + D.huella.slice(0, 12) + '). ' + T.por + ': ' + nombre +
-      '.\n' + T.corre + ': make mock-aprobar FILE=' + ruta + ' APROBADO_POR="' + nombre + '"\n', T.aprobado_copiado);
+      '.\n' + T.corre + ': ' + orden + ' APROBADO_POR="' + nombre + '"\n', T.aprobado_copiado);
   });
   bPlegar.addEventListener('click', function(){
-    var plegada = barra.classList.toggle('mf-plegada');
+    plegada = barra.classList.toggle('mf-plegada');
     bPlegar.textContent = plegada ? T.mostrar : T.ocultar;
     document.querySelectorAll('[data-mf-caja]').forEach(function(c){ c.style.display = plegada ? 'none' : ''; });
   });

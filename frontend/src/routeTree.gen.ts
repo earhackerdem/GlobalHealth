@@ -20,6 +20,7 @@ import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutExpedienteRouteImport } from './routes/_layout/expediente'
 import { Route as LayoutItemsRouteImport } from './routes/_layout/items'
 import { Route as LayoutPerfilRouteImport } from './routes/_layout/perfil'
+import { Route as LayoutResumenRouteImport } from './routes/_layout/resumen'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as LayoutPerfilSeccionRouteImport } from './routes/_layout/perfil_.$seccion'
 import { Route as LayoutPerfilHabitosRouteImport } from './routes/_layout/perfil_.habitos'
@@ -78,6 +79,11 @@ const LayoutPerfilRoute = LayoutPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutResumenRoute = LayoutResumenRouteImport.update({
+  id: '/resumen',
+  path: '/resumen',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/expediente': typeof LayoutExpedienteRoute
   '/items': typeof LayoutItemsRoute
   '/perfil': typeof LayoutPerfilRoute
+  '/resumen': typeof LayoutResumenRoute
   '/settings': typeof LayoutSettingsRoute
   '/perfil/$seccion': typeof LayoutPerfilSeccionRoute
   '/perfil/habitos': typeof LayoutPerfilHabitosRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/expediente': typeof LayoutExpedienteRoute
   '/items': typeof LayoutItemsRoute
   '/perfil': typeof LayoutPerfilRoute
+  '/resumen': typeof LayoutResumenRoute
   '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
   '/perfil/$seccion': typeof LayoutPerfilSeccionRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/_layout/expediente': typeof LayoutExpedienteRoute
   '/_layout/items': typeof LayoutItemsRoute
   '/_layout/perfil': typeof LayoutPerfilRoute
+  '/_layout/resumen': typeof LayoutResumenRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/perfil_/$seccion': typeof LayoutPerfilSeccionRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/expediente'
     | '/items'
     | '/perfil'
+    | '/resumen'
     | '/settings'
     | '/perfil/$seccion'
     | '/perfil/habitos'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/expediente'
     | '/items'
     | '/perfil'
+    | '/resumen'
     | '/settings'
     | '/'
     | '/perfil/$seccion'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/_layout/expediente'
     | '/_layout/items'
     | '/_layout/perfil'
+    | '/_layout/resumen'
     | '/_layout/settings'
     | '/_layout/'
     | '/_layout/perfil_/$seccion'
@@ -278,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutPerfilRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/resumen': {
+      id: '/_layout/resumen'
+      path: '/resumen'
+      fullPath: '/resumen'
+      preLoaderRoute: typeof LayoutResumenRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/settings': {
       id: '/_layout/settings'
       path: '/settings'
@@ -307,6 +326,7 @@ interface LayoutRouteChildren {
   LayoutExpedienteRoute: typeof LayoutExpedienteRoute
   LayoutItemsRoute: typeof LayoutItemsRoute
   LayoutPerfilRoute: typeof LayoutPerfilRoute
+  LayoutResumenRoute: typeof LayoutResumenRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
   LayoutPerfilSeccionRoute: typeof LayoutPerfilSeccionRoute
@@ -318,6 +338,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutExpedienteRoute: LayoutExpedienteRoute,
   LayoutItemsRoute: LayoutItemsRoute,
   LayoutPerfilRoute: LayoutPerfilRoute,
+  LayoutResumenRoute: LayoutResumenRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
   LayoutPerfilSeccionRoute: LayoutPerfilSeccionRoute,

@@ -1,0 +1,58 @@
+{
+  "page": {
+    "pageTitle": "Resumen para tu médico",
+    "title": "Resumen para tu médico",
+    "subtitle": "Lo que tu médico necesita en una página, en el orden de una historia clínica."
+  },
+  "notRecorded": "Sin registrar",
+  "basic": {
+    "title": "Datos básicos",
+    "weight": "Peso",
+    "height": "Estatura",
+    "bloodType": "Sangre",
+    "allergies": "Alergias a medicamentos",
+    "noAllergies": "Sin alergias a medicamentos registradas"
+  },
+  "family": {
+    "title": "Heredofamiliares"
+  },
+  "pathological": {
+    "title": "Patológicos",
+    "denied": "Negados",
+    "hospitalized": "con hospitalización",
+    "groups": {
+      "past": "Enfermedades pasadas",
+      "surgeries": "Cirugías y hospitalizaciones",
+      "fractures": "Traumáticos",
+      "transfusions": "Transfusionales"
+    }
+  },
+  "chronic": {
+    "title": "Crónicos",
+    "denied": "Negados",
+    "hidden_one": "{{count}} registro sensible oculto",
+    "hidden_many": "{{count}} registros sensibles ocultos",
+    "hidden_other": "{{count}} registros sensibles ocultos"
+  },
+  "medication": {
+    "title": "Medicación",
+    "empty": "Sin recetas registradas",
+    "prescribedOn": "receta del {{date}}"
+  },
+  "share": {
+    "title": "Compartir con mi médico",
+    "description": "Revisa el resumen antes de enviarlo: tu médico verá lo mismo.",
+    "includeSensitive": "Incluir salud mental",
+    "includeSensitiveHint": "Lo que marcaste como sensible queda fuera a menos que lo incluyas.",
+    "format": "Compartir por",
+    "formats": {
+      "link": "Enlace que vence en 24 h",
+      "pdf": "PDF"
+    },
+    "submit": "Compartir con mi médico",
+    "ready": {
+      "link": "Tu enlace está listo",
+      "pdf": "Tu PDF está listo"
+    }
+  }
+}
