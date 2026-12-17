@@ -22,13 +22,14 @@ import pytest
 import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
-from alembic.script import ScriptDirectory
 
 from app.core.config import settings
 
 _BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 PREVIOUS_REVISION = "26de7399b12f"
+# Pinned: at "head" the catalog also has whatever later migrations add.
+THIS_REVISION = "c4a9e1d7b2f5"
 
 USER_ID = uuid.UUID("00000000-0000-0000-0000-00000000bbbb")
 RECORD_ID = uuid.UUID("00000000-0000-0000-0000-000000000011")
@@ -139,12 +140,6 @@ def _alembic_config() -> Config:
     return cfg
 
 
-def _head_revision() -> str:
-    head = ScriptDirectory.from_config(_alembic_config()).get_current_head()
-    assert head is not None
-    return head
-
-
 def _with_url(url: str, action: str, revision: str) -> None:
     """Run alembic against the ephemeral DB: env.py reads settings.DATABASE_URL,
     so swap it for the duration of the command and always restore it."""
@@ -220,11 +215,8 @@ def test_rename_keeps_rows_and_cascade_both_ways(ephemeral_db_url: str) -> None:
     """Escenario «Los datos sobreviven a subir y bajar la migración»: un registro
     con medicina y adjunto, un consentimiento y una identidad de Google sembrados
     con los nombres viejos aparecen intactos en las tablas nuevas tras
-    ``upgrade head``; borrar el registro arrastra medicina y adjunto; y tras
+    ``upgrade``; borrar el registro arrastra medicina y adjunto; y tras
     ``downgrade`` a 26de7399b12f las filas vuelven bajo los nombres viejos."""
-    head = _head_revision()
-    assert head != PREVIOUS_REVISION, "no migration after 26de7399b12f yet"
-
     _with_url(ephemeral_db_url, "upgrade", PREVIOUS_REVISION)
 
     engine = sa.create_engine(ephemeral_db_url, poolclass=sa.pool.NullPool)
@@ -247,7 +239,7 @@ def test_rename_keeps_rows_and_cascade_both_ways(ephemeral_db_url: str) -> None:
         with engine.connect() as conn:
             before = _catalog_names(conn)
 
-        _with_url(ephemeral_db_url, "upgrade", "head")
+        _with_url(ephemeral_db_url, "upgrade", THIS_REVISION)
         with engine.connect() as conn:
             after = _catalog_names(conn)
         assert [n for n in after if _has_old_prefix(n)] == []
@@ -256,7 +248,7 @@ def test_rename_keeps_rows_and_cascade_both_ways(ephemeral_db_url: str) -> None:
 
         # Same rows, same values, under the NEW names; old tables gone.
         with engine.connect() as conn:
-            assert _version(conn) == head
+            assert _version(conn) == THIS_REVISION
             tables = _public_tables(conn)
             assert _select(conn, "health_record", RECORD) == [RECORD]
             assert _select(conn, "health_record_medicine", MEDICINE) == [MEDICINE]
@@ -307,9 +299,9 @@ def test_rename_keeps_rows_and_cascade_both_ways(ephemeral_db_url: str) -> None:
         assert old_tables <= tables
 
         # And it goes up again.
-        _with_url(ephemeral_db_url, "upgrade", "head")
+        _with_url(ephemeral_db_url, "upgrade", THIS_REVISION)
         with engine.connect() as conn:
-            assert _version(conn) == head
+            assert _version(conn) == THIS_REVISION
             assert _select(conn, "health_record", RECORD_2) == [RECORD_2]
     finally:
         engine.dispose()
