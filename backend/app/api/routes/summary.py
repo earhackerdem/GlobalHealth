@@ -9,12 +9,13 @@ import hashlib
 import secrets
 import uuid
 from collections.abc import Iterable
-from datetime import UTC, timedelta
+from datetime import UTC
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
 from sqlmodel import col, select
 
+from app import crud
 from app.api.deps import ConsentedUser, CurrentUser, SessionDep
 from app.api.routes.profile import (
     _family_history_public,
@@ -52,9 +53,6 @@ from app.models import (
 router = APIRouter(prefix="/summary", tags=["summary"])
 public_router = APIRouter(prefix="/shared", tags=["shared"])
 
-# What the screen promises the patient: «Enlace que vence en 24 h».
-LINK_LIFETIME = timedelta(hours=24)
-
 
 def _without_mentions(value: str | None, hidden: Iterable[str]) -> str | None:
     """Free text that names something left out is dropped whole."""
@@ -78,7 +76,12 @@ def _shown_texts(summary: SummarySnapshot) -> list[str | None]:
             entry.implant,
             entry.sequelae,
         ]
-    texts += [entry.other_text for entry in summary.chronic]
+    for chronic in summary.chronic:
+        texts.append(chronic.other_text)
+        # A catalog condition left out and also shared by another entry: the
+        # name of the second one gives the first away.
+        if chronic.condition and chronic.condition != "other":
+            texts.append(CHRONIC_CONDITION_NAMES[chronic.condition][0])
     for medicine in summary.medicines:
         texts += [medicine.name, medicine.dose, medicine.frequency]
     return texts
@@ -221,23 +224,24 @@ def create_share(
 
     If something left out is named in text that is shared as is, no link is
     created until the patient has seen those texts (409) and asks again with
-    ``acknowledge_mentions``."""
+    ``acknowledged_texts``, the very texts it was shown."""
     if share_in.format == "pdf":
         raise HTTPException(status_code=422, detail="El PDF todavía no está disponible")
+    # Before reading anything: a delete in flight finishes first, so the snapshot
+    # never holds what that delete removes.
+    crud.lock_share_links(session=session, owner_id=current_user.id)
     stored, hidden = _build_share(session, current_user, set(share_in.exclude))
-    if not share_in.acknowledge_mentions:
-        texts = list(
-            dict.fromkeys(
-                text
-                for text in _shown_texts(stored.summary)
-                if text and mentions(text, hidden)
-            )
+    unconfirmed = [
+        text
+        for text in dict.fromkeys(_shown_texts(stored.summary))
+        if text and mentions(text, hidden) and text not in share_in.acknowledged_texts
+    ]
+    if unconfirmed:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "excluded_name_in_shared_text", "texts": unconfirmed},
         )
-        if texts:
-            raise HTTPException(
-                status_code=409,
-                detail={"code": "excluded_name_in_shared_text", "texts": texts},
-            )
+    crud.erase_dead_snapshots(session=session)
     token = secrets.token_urlsafe(32)
     link = ShareLink(
         user_id=current_user.id,
@@ -276,6 +280,7 @@ def revoke_share(
         raise HTTPException(status_code=404, detail="Enlace no encontrado")
     if link.revoked_at is None:
         link.revoked_at = get_datetime_utc()
+        link.snapshot = None
         session.add(link)
         session.commit()
     return Message(message="Enlace desactivado")
@@ -291,13 +296,18 @@ def open_share(*, session: SessionDep, response: Response, open_in: SharedOpen) 
             col(ShareLink.revoked_at).is_(None),
         )
     ).first()
+    unavailable = HTTPException(
+        status_code=404, detail="Este enlace no está disponible"
+    )
+    if link is None:
+        raise unavailable
     # The column has no time zone and holds UTC.
-    if (
-        link is None
-        or not session.get_one(User, link.user_id).is_active
-        or get_datetime_utc() - link.created_at.replace(tzinfo=UTC) > LINK_LIFETIME
-    ):
-        raise HTTPException(status_code=404, detail="Este enlace no está disponible")
+    if get_datetime_utc() - link.created_at.replace(tzinfo=UTC) > crud.LINK_LIFETIME:
+        crud.erase_dead_snapshots(session=session)
+        session.commit()
+        raise unavailable
+    if link.snapshot is None or not session.get_one(User, link.user_id).is_active:
+        raise unavailable
     stored = StoredShare.model_validate_json(link.snapshot)
     session.add(ShareLinkAccess(link_id=link.id, resource="summary"))
     session.commit()

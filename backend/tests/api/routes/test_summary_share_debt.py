@@ -17,7 +17,6 @@ from app.models import HealthRecord, ShareLink
 from tests.api.routes.test_summary_share import (
     API,
     LEVOTHYROXINE,
-    SERTRALINE,
     Headers,
     _chronic,
     _entry,
@@ -143,7 +142,7 @@ def test_creating_a_link_waits_for_a_delete_in_flight(
 # --- (d) dead links keep no snapshot -------------------------------------------
 
 
-def _snapshot(db: Session, link_id: str) -> str:
+def _snapshot(db: Session, link_id: str) -> str | None:
     db.expire_all()
     return db.get_one(ShareLink, uuid.UUID(link_id)).snapshot
 
@@ -166,9 +165,9 @@ def test_revoking_a_link_erases_its_snapshot(
 ) -> None:
     _prescription(client, patient, LEVOTHYROXINE)
     share = _share(client, patient)
-    assert "Levotiroxina" in _snapshot(db, share["id"])
+    assert "Levotiroxina" in (_snapshot(db, share["id"]) or "")
     client.delete(f"{API}/summary/shares/{share['id']}", headers=patient)
-    assert _snapshot(db, share["id"]) == ""
+    assert _snapshot(db, share["id"]) is None
 
 
 def test_deleting_data_erases_the_snapshots_it_turns_off(
@@ -179,7 +178,7 @@ def test_deleting_data_erases_the_snapshots_it_turns_off(
     record = _prescription(client, patient, LEVOTHYROXINE)
     share = _share(client, patient)
     client.delete(f"{API}/health-records/{record['id']}", headers=patient)
-    assert _snapshot(db, share["id"]) == ""
+    assert _snapshot(db, share["id"]) is None
 
 
 def test_an_expired_link_is_erased_when_it_is_found(
@@ -192,7 +191,7 @@ def test_an_expired_link_is_erased_when_it_is_found(
     _age(db, share["id"], "25 hours")
     r = client.post(f"{API}/shared/open", json={"token": _token(share)})
     assert r.status_code == 404
-    assert _snapshot(db, share["id"]) == ""
+    assert _snapshot(db, share["id"]) is None
 
 
 def test_an_expired_link_is_erased_when_anyone_creates_another(
@@ -204,7 +203,7 @@ def test_an_expired_link_is_erased_when_anyone_creates_another(
     old = _share(client, patient)
     _age(db, old["id"], "25 hours")
     _share(client, patient)
-    assert _snapshot(db, old["id"]) == ""
+    assert _snapshot(db, old["id"]) is None
 
 
 def test_a_live_link_keeps_its_snapshot(
@@ -215,4 +214,4 @@ def test_a_live_link_keeps_its_snapshot(
     _prescription(client, patient, LEVOTHYROXINE)
     live = _share(client, patient)
     _share(client, patient)
-    assert "Levotiroxina" in _snapshot(db, live["id"])
+    assert "Levotiroxina" in (_snapshot(db, live["id"]) or "")
