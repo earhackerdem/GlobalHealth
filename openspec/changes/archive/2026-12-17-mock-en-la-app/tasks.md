@@ -20,4 +20,4 @@
 - [x] 4.3 Lo que la página pida al backend (nombre del paciente) y su e2e
 
 ## Close
-- [ ] evidence.md · validation.md · journal · PR · meta-improvement para cosechar (incluye `3d88d5f`)
+- [x] evidence.md · validation.md · journal · PR · meta-improvement para cosechar (incluye `3d88d5f`)

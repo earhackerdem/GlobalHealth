@@ -1,6 +1,6 @@
 """Sharing the summary for a doctor (FR-012, FR-014, D26).
 
-Contract: openspec/changes/mock-en-la-app/design.md, «Contrato de compartir».
+Contract: openspec/changes/archive/2026-12-17-mock-en-la-app/design.md, «Contrato de compartir».
 All data here is fictitious.
 """
 

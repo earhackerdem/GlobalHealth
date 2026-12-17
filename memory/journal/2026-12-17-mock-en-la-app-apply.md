@@ -5,7 +5,7 @@ date: 2026-12-17
 # mock-en-la-app: apply de la review del PR #53
 
 Hallazgos aprobados 1 a 18, con las decisiones de producto de Saúl Pérez. Detalle y números en
-`openspec/changes/mock-en-la-app/evidence.md`.
+`openspec/changes/archive/2026-12-17-mock-en-la-app/evidence.md`.
 
 ## Applied
 - 1, 4, 5, 6, 7, 9, 10, 11 en el backend: `666ded4` (rojo) → `7caa895`.
