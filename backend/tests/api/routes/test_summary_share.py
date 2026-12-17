@@ -346,3 +346,26 @@ def test_excluding_a_medicine_hides_it_from_every_prescription(
     opened = _open(client, _share(client, patient, first["medicines"][0]["id"]))
     assert [m["name"] for m in opened["summary"]["medicines"]] == ["Levotiroxina"]
     assert opened["not_shared"] == 1
+
+
+@pytest.mark.parametrize(
+    ("age", "status"), [("23 hours 59 minutes", 200), ("24 hours 1 minute", 404)]
+)
+def test_link_expires_after_24_hours(
+    client: TestClient, db: Session, patient: Headers, age: str, status: int
+) -> None:
+    """The screen offers «Enlace que vence en 24 h»."""
+    share = _share(client, patient)
+    db.execute(
+        text(
+            "UPDATE share_link SET created_at = (now() AT TIME ZONE 'UTC') - CAST(:age AS interval) "
+            "WHERE id = :id"
+        ),
+        {"age": age, "id": share["id"]},
+    )
+    db.commit()
+    r = client.post(f"{API}/shared/open", json={"token": _token(share)})
+    assert r.status_code == status
+    if status == 404:
+        unknown = client.post(f"{API}/shared/open", json={"token": "no-existe"})
+        assert r.json() == unknown.json()
