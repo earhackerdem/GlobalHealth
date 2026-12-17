@@ -36,6 +36,10 @@ def makefile_targets():
         txt = open(os.path.join(ROOT, "Makefile"), encoding="utf-8").read()
     except FileNotFoundError:
         return set()
+    try:  # the Makefile does `-include project.mk`: the project's own targets live there
+        txt += "\n" + open(os.path.join(ROOT, "project.mk"), encoding="utf-8").read()
+    except FileNotFoundError:
+        pass
     return set(re.findall(r"^([a-z][a-z0-9-]*):", txt, re.M))
 
 
