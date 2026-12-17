@@ -163,10 +163,18 @@ def test_allergies_are_never_filtered(client: TestClient, patient: Headers) -> N
     )
     assert r.status_code == 200, r.text
     record = _prescription(client, patient, SERTRALINE)
-    summary = _open(client, _share(client, patient, record["medicines"][0]["id"]))[
-        "summary"
-    ]
-    assert summary["allergies"] == "Sertralina (ronchas)"
+    # It names what was left out: the patient confirms, and it goes unmodified.
+    r = client.post(
+        f"{API}/summary/share",
+        headers=patient,
+        json={
+            "format": "link",
+            "exclude": [record["medicines"][0]["id"]],
+            "acknowledge_mentions": True,
+        },
+    )
+    assert r.status_code == 201, r.text
+    assert _open(client, r.json())["summary"]["allergies"] == "Sertralina (ronchas)"
 
 
 def test_editing_prescription_does_not_reveal_excluded(
@@ -817,8 +825,7 @@ def test_archiving_what_is_not_a_prescription_keeps_links(
         json={
             "record_type": "diagnosis",
             "occurred_on": "2026-03-10",
-            "title": "Consulta",
-            "diagnosis": "Faringitis",
+            "title": "Faringitis",
         },
     )
     assert r.status_code == 201, r.text
