@@ -25,6 +25,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from pydantic import ConfigDict, TypeAdapter, ValidationError
 from pydantic_core import from_json
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, func, select
 
 from app import crud
@@ -93,7 +94,14 @@ def _get_or_create_profile(
     if profile is None:
         profile = PatientProfile(user_id=current_user.id)
         session.add(profile)
-        session.commit()
+        try:
+            session.commit()
+        except IntegrityError:
+            # Another first read won the race (user_id is unique): use its row.
+            session.rollback()
+            return session.exec(
+                select(PatientProfile).where(PatientProfile.user_id == current_user.id)
+            ).one()
         session.refresh(profile)
     return profile
 
