@@ -54,6 +54,11 @@
       "pdf": "PDF"
     },
     "submit": "Compartir con mi médico",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "copyFailed": "No pudimos copiar el enlace. Selecciónalo y cópialo a mano.",
+    "qrTitle": "Código QR del enlace",
+    "qrHint": "Tu médico puede escanearlo con su cámara.",
     "ready": {
       "link": "Tu enlace está listo",
       "pdf": "Tu PDF está listo"

@@ -28,12 +28,16 @@ export const handlers = [
     await new Promise((resolve) => setTimeout(resolve, 600))
     // PDF does not exist yet; the link opens the doctor's page of this mock.
     const origin = request.headers.get("x-mock-origin") ?? ""
-    return HttpResponse.json({
-      url:
-        format === "pdf"
-          ? "https://example.com/r/demo.pdf"
-          : `${origin}/compartido#${tokenFor(exclude)}`,
-    })
+    return HttpResponse.json(
+      {
+        id: crypto.randomUUID(),
+        url:
+          format === "pdf"
+            ? "https://example.com/r/demo.pdf"
+            : `${origin}/compartido#${tokenFor(exclude)}`,
+      },
+      { status: 201 },
+    )
   }),
   http.post(api("/shared/open"), async ({ request }) => {
     const { token } = (await request.json()) as { token: string }

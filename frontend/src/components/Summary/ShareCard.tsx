@@ -1,8 +1,10 @@
 import { useMutation } from "@tanstack/react-query"
+import { Check, Copy } from "lucide-react"
+import { QRCodeSVG } from "qrcode.react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { client } from "@/client/client.gen"
+import { SummaryService } from "@/client"
 import ChipGroup, {
   ChipMultiGroup,
   type ChipOption,
@@ -16,6 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { LoadingButton } from "@/components/ui/loading-button"
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
@@ -34,18 +37,13 @@ export function ShareCard({
   const { showErrorToast } = useCustomToast()
   const [format, setFormat] = useState<Format>("link")
   const [choosing, setChoosing] = useState(false)
+  const [copiedText, copy] = useCopyToClipboard()
 
-  // TODO(mock-en-la-app): provisional call; the endpoint only exists in the
-  // mock. Replace it with the generated client when the backend lands.
   const share = useMutation({
     mutationFn: async () =>
       (
-        await client.post<{ 200: { url: string } }, unknown, true>({
-          url: "/api/v1/summary/share",
-          security: [{ scheme: "bearer", type: "http" }],
-          body: { format, exclude: excluded },
-          headers: { "Content-Type": "application/json" },
-          throwOnError: true,
+        await SummaryService.createShare({
+          body: { format, exclude: [...excluded] },
         })
       ).data,
     onError: handleError.bind(showErrorToast),
@@ -112,7 +110,7 @@ export function ShareCard({
         {share.data && (
           <div
             role="status"
-            className="flex flex-col gap-1 rounded-md bg-muted px-3 py-2"
+            className="flex flex-col gap-3 rounded-md bg-muted px-3 py-3"
           >
             <span className="text-sm font-medium">
               {t(`share.ready.${format}`)}
@@ -120,6 +118,43 @@ export function ShareCard({
             <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
               {share.data.url}
             </span>
+            {format === "link" && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={async () => {
+                    if (!(await copy(share.data.url)))
+                      showErrorToast(t("share.copyFailed"))
+                  }}
+                >
+                  {copiedText === share.data.url ? (
+                    <Check aria-hidden="true" />
+                  ) : (
+                    <Copy aria-hidden="true" />
+                  )}
+                  {t(
+                    copiedText === share.data.url
+                      ? "share.copied"
+                      : "share.copy",
+                  )}
+                </Button>
+                {/* Drawn in the browser: the token never leaves for a QR service. */}
+                <div className="flex flex-col items-center gap-2">
+                  <QRCodeSVG
+                    value={share.data.url}
+                    size={176}
+                    marginSize={4}
+                    title={t("share.qrTitle")}
+                    className="rounded-md"
+                  />
+                  <span className="text-xs text-muted-foreground text-center">
+                    {t("share.qrHint")}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         )}
       </CardContent>

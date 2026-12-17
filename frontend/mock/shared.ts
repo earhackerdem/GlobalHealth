@@ -33,9 +33,7 @@ export function tokenFor(exclude: string[]): string {
   return token
 }
 
-export function openToken(
-  token: string,
-): SharedSummaryPublic | null {
+export function openToken(token: string): SharedSummaryPublic | null {
   const exclude = issued.get(token) ?? aliases[token]
   if (!exclude) return null
   return {

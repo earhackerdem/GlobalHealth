@@ -1,7 +1,7 @@
 {
   "slug": "resumen-medico",
-  "version": 3,
-  "cambios": "Por defecto se comparte todo. En compartir, «No compartir algún dato» deja quitar un dato sensible solo esa vez.",
+  "version": 4,
+  "cambios": "Al generar el enlace salen un botón para copiarlo y su código QR.",
   "codigo": [
     "frontend/src/routes/_layout/resumen.tsx",
     "frontend/src/components/Summary",
