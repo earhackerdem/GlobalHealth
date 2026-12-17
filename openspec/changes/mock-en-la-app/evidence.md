@@ -7,10 +7,12 @@ Backend contra un Postgres 18 desechable, con las variables en la línea de coma
 
 | Command | Result (numbers) | Errors in log | Skipped | Truly-green verdict |
 |---|---|---|---|---|
-| `uv run pytest -q` (backend) | 662 passed, 1 failed | `test_db_guard.py::test_fallback_to_root_dotenv_when_unset`: exige un `.env` en la raíz; no lo toca este cambio | 0 | verde en CI, que sí crea el `.env` (PR #53) |
-| `bunx playwright test summary.spec.ts` (backend real) | 9 passed (setup + 4 casos × chromium y s26-ultra), incluye página del médico, copiar y QR | 0 | 0 | verde |
-| `bunx playwright test profile-history.spec.ts` (backend real) | todos pasan, incluido el texto nuevo de «Sensible» | 0 | 0 | verde |
-| `uv run prek run` | biome, typos, ruff, mypy, ty, SDK: Passed | 0 | — | verde |
+| `uv run pytest -q` (backend) | 726 passed, 1 failed | `test_db_guard.py::test_fallback_to_root_dotenv_when_unset`: exige un `.env` en la raíz; no lo toca este cambio | 0 | en local falla solo ese; CI crea el `.env` |
+| `uv run pytest -v tests/api/routes/test_summary_share.py` | 84 passed (`validation/pytest.txt`) | 0 | 0 | verde |
+| `bunx playwright test tests/summary.spec.ts` (backend real) | 25 passed (setup + 12 casos × chromium y s26-ultra) (`validation/playwright.txt`) | 0 | 0 | verde |
+| `bunx playwright test` de summary, health-records, profile y profile-history (backend real) | 147 passed | 0 | 0 | verde |
+| `python3 scripts/test_mock_feedback.py` | 18 tests, OK | 0 | 0 | verde |
+| `uv run prek run` sobre lo tocado desde `5223d49` | biome, typos, ruff, mypy, ty, SDK: Passed | 0 | — | verde |
 | `bunx tsc -p tsconfig.json --noEmit` | sin errores | 0 | — | verde |
 
 ## Red before green
@@ -21,20 +23,27 @@ Backend contra un Postgres 18 desechable, con las variables en la línea de coma
 | vencimiento a 24 h | el test falla sin el fix | `7d2d68d` | pasa en `c3c4c46` | |
 | 4.3 nombre del paciente | 2 failed, 22 passed | `3e21731` | 24 passed en `eb6f92d` | |
 
+| review PR #53, backend (hallazgos 1, 4–7, 9–11) | 37 failed, 47 passed | `666ded4` | 84 passed en `7caa895` | |
+| review PR #53, pantalla (hallazgos 1–3, 5, 6, 12) | fallan seguridad, vista previa, >100 registros, aviso y enlace anterior | `0f8b0dd` (+ `7f4f450`, ajustes del helper) | 25 passed en `b286f32` | alergias, QR y copiar nacen verdes: son guardas de lo que ya hacía |
+| review PR #53, huella de pantalla (17) | con la comparación forzada a `True`: 2 failed, 2 passed | `a5edeb2` | 4 passed con el código real | guarda de código existente |
+
 `768b024` toca un test anterior: el de la migración snake_case contaba constraints en `head` y ahora se fija a su revisión.
 
 ## Traceability AC → test
 Tabla completa escenario → test en `design.md`, «Test plan».
 
 ## Visible surface
-- `/resumen` aprobada por Saúl Pérez (v4, con copiar enlace y QR): `product/prototipos/resumen-medico.aprobado.md`.
-- `/compartido` aprobada por Saúl Pérez (v1): `product/prototipos/resumen-compartido.aprobado.md`.
+- `/resumen` fue aprobada por Saúl Pérez en v4 y `/compartido` en v1. Los fixes de la review del PR #53 cambian su código
+  (v5 y v2): **ambas aprobaciones están vencidas y esperan su review**. No se tocaron los `*.aprobado.md`.
+- `server.fs.allow` del modo mock, comprobado con curl contra un server en `127.0.0.1:5391`: antes `200` y después `403`
+  para `/playwright/.auth/user.json`, `/@fs/<repo>/frontend/playwright/.auth/user.json`, `/@fs/<repo>/AGENTS.md` y
+  `/@fs/<repo>/backend/app/models.py`; `/resumen`, `/compartido` y `/src/main.tsx` siguen en `200`.
 
 ## Cross regression
 - Suite completa de backend (arriba). La suite completa de e2e la corre CI en el PR.
 
 ## Declared debt
 - PDF responde 422: no está implementado.
-- No hay UI para marcar una medicina como sensible, ni para listar o apagar enlaces (la API sí lo hace).
-- El formulario de editar receta no manda `sensitive`: cuando exista el toggle, tiene que conservarlo.
+- No hay UI para marcar una medicina como sensible, ni para listar enlaces; solo se apaga el generado en la pantalla abierta.
+- Los snapshots de enlaces vencidos o apagados no se purgan: quedan cifrados en `share_link`.
 - El filtro de texto libre compara nombres; no detecta paráfrasis.

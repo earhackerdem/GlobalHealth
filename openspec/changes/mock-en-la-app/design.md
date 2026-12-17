@@ -35,7 +35,8 @@ código, build de producción limpio.
 4. **La huella cubre el código de la pantalla**, no el commit entero: otro trabajo en el repo no invalida la aprobación.
 
 ## Contrato de compartir (backend, 2026-12-17, tras aprobar la UI)
-- `POST /api/v1/summary/share` (sesión + consentimiento) `{ "format": "link", "exclude": uuid[] }` → `201 { "id", "url" }`,
+- `POST /api/v1/summary/share` (sesión + consentimiento) `{ "format": "link", "exclude": uuid[], "acknowledge_mentions"?: bool }`
+  → `201 { "id", "url" }`,
   con `url = {FRONTEND_HOST}/compartido#{token}`. Es el contrato que ya usa la pantalla aprobada: no se toca su código.
   El token va en el fragmento, que el navegador no manda al servidor ni queda en access logs; en la BD solo su sha256.
 - `format: "pdf"` → `422` hasta que exista la vista imprimible (va con la vista del médico).
@@ -43,12 +44,27 @@ código, build de producción limpio.
 - **El enlace guarda un snapshot ya filtrado y cifrado**, con solo los campos que muestra `/resumen`. No se lee en vivo:
   el PATCH de una receta recrea sus medicinas con ids nuevos (`health_records.py`, `_build_medicines`), así que filtrar
   por id al leer haría reaparecer lo excluido; y un dato capturado después se compartiría sin que el paciente lo viera.
-- Texto libre (tratamiento, nota de un antecedente) que menciona el nombre de algo excluido sale vacío. Las alergias
-  nunca se filtran. Límite conocido: no detecta paráfrasis.
+- El snapshot incluye lo que el médico necesita por seguridad: reacción a la anestesia y su detalle, complicaciones e
+  implante de una cirugía; implante y secuelas de una fractura; reacción a una transfusión y su detalle. Las secuelas de
+  una enfermedad pasada no salen.
+- **Menciones** (review del PR #53): un solo matcher, `backend/app/mentions.py`, por palabra completa sobre texto sin
+  acentos ni mayúsculas. Lo que nombra algo excluido es: el nombre de la medicina, el `other_text` de la crónica o, si la
+  crónica es de catálogo, su etiqueta es-MX y sus formas obvias. La vista previa usa un espejo en
+  `frontend/src/components/Summary/mentions.ts`.
+- Una medicina cuyo nombre contiene el de una excluida (con dosis o marca) también queda fuera.
+- Narrativa (tratamiento, nota de un antecedente, motivo) que menciona algo excluido sale vacía. Si la mención está en un
+  texto que se comparte tal cual (título, `other_text`, dosis o frecuencia, detalle de reacción, complicaciones, secuelas,
+  implante): **no se crea enlace** y responde `409 { "detail": { "code": "excluded_name_in_shared_text", "texts": [...] } }`;
+  con `acknowledge_mentions: true` se crea sin modificar esos textos (decisión de Saúl Pérez). Las alergias nunca se
+  filtran. Límite conocido: no detecta paráfrasis.
 - `POST /api/v1/shared/open` (público) `{ "token" }` → `200 { "created_at", "not_shared", "summary" }`; cada apertura
   deja fila en `share_link_access` (NFR-003). Token inexistente, revocado o con más de 24 h (lo que promete la pantalla) → el mismo `404`. `Cache-Control: no-store`.
 - `GET /api/v1/summary/shares` y `DELETE /api/v1/summary/shares/{id}`: listar y apagar los propios (FR-012, NFR-002).
-- `health_record_medicine.sensitive`: booleano cifrado, `false` por defecto, en create/read de recetas.
+  Apagar solo pide sesión, no consentimiento vigente. Un enlace de un dueño inactivo responde el mismo `404`.
+- Borrar un registro del expediente, un antecedente (patológico o heredofamiliar), o quitar una medicina con el PATCH de
+  su receta **apaga los enlaces activos del usuario**, en la misma transacción (decisión de Saúl Pérez).
+- `health_record_medicine.sensitive`: booleano cifrado, `false` por defecto, en create/read de recetas. En el PATCH, una
+  medicina sin `sensitive` hereda la marca de la medicina existente con el mismo nombre.
 
 ## Test plan (one row per scenario, mandatory)
 `backend/tests/api/routes/test_summary_share.py` salvo donde se indica.
@@ -74,6 +90,17 @@ código, build de producción limpio.
 | Solo el dueño lista y apaga | `test_only_owner_lists_and_revokes` |
 | La marca `sensitive` de una medicina persiste y va cifrada | `test_medicine_sensitive_flag_round_trip` |
 | La pantalla contra el backend real: generar enlace, con y sin exclusión | `frontend/tests/summary.spec.ts` (escritorio y s26) |
+| El snapshot lleva reacciones, complicaciones, implantes y secuelas de fractura | `test_safety_data_is_shared`, `test_sequelae_of_a_past_illness_stay_out`; e2e «reasons, reactions, implants and sequelae…» |
+| Excluir una crónica de catálogo vacía la narrativa que la nombra | `test_excluded_catalog_condition_hides_its_name` |
+| Excluir una medicina excluye sus nombres con dosis o marca, y la vista previa los marca | `test_excluding_a_medicine_hides_longer_names_of_it`, `test_a_name_inside_another_word_is_another_medicine`; e2e «the preview marks every medicine…» |
+| Menciones por palabra completa | `test_mentions_match_whole_words` |
+| Mención en un texto que se comparte tal cual: 409 sin enlace; con acuse, enlace sin modificar | `test_left_out_name_in_a_shown_field_warns_and_creates_nothing`, `test_no_warning_when_nothing_is_left_out`, `test_blanked_narrative_does_not_warn`; e2e «a left-out name in a shown field…» |
+| La vista previa cubre más de 100 registros | e2e «preview and exclusions reach beyond the newest 100 records» |
+| PATCH sin `sensitive` conserva la marca | `test_patch_without_the_flag_keeps_a_medicine_sensitive`, `test_patch_with_the_flag_wins` |
+| Borrar datos apaga los enlaces activos; editar sin borrar no | `test_deleting_shared_data_turns_off_active_links`, `test_editing_without_removing_keeps_links` |
+| Apagar sin consentimiento vigente; dueño inactivo → 404 | `test_owner_revokes_without_current_consent`, `test_link_of_an_inactive_owner_is_not_available` |
+| Cambiar exclusiones quita URL, copiar y QR; el enlace anterior se puede apagar | e2e «changing the exclusions hides the link…» |
+| Alergias visibles para el médico; el QR es el enlace; copiar con Clipboard API | e2e «the doctor sees the allergies», «the QR code is the generated link», «the link is copied with the Clipboard API» |
 
 ## Criterios anotados para el backend
 - Por defecto se comparte todo, con la etiqueta "sensible" (D26).
