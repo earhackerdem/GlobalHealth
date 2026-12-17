@@ -1,7 +1,7 @@
 {
   "slug": "resumen-medico",
-  "version": 2,
-  "cambios": "Lo sensible ya no se oculta: se muestra con la etiqueta «sensible», también en medicinas. Se quitó la casilla «Incluir salud mental».",
+  "version": 3,
+  "cambios": "Por defecto se comparte todo. En compartir, «No compartir algún dato» deja quitar un dato sensible solo esa vez.",
   "codigo": [
     "frontend/src/routes/_layout/resumen.tsx",
     "frontend/src/components/Summary",

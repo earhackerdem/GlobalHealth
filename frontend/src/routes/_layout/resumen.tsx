@@ -1,10 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Suspense } from "react"
+import { Suspense, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { HealthRecordsService, ProfileService } from "@/client"
 import PendingItems from "@/components/Pending/PendingItems"
+import { type ChronicEntry, chronicTitle } from "@/components/Profile/history"
 import {
   getHistoryQueryOptions,
   getProfileQueryOptions,
@@ -28,6 +29,11 @@ export const Route = createFileRoute("/_layout/resumen")({
 })
 
 function SummaryContent() {
+  const { t } = useTranslation(["summary", "profile"])
+  // What the patient leaves out of this one share (FR-014). Empty by default:
+  // everything is shared (D26).
+  const [excluded, setExcluded] = useState<string[]>([])
+
   const { data: profile } = useSuspenseQuery(getProfileQueryOptions())
   const { data: familyHistory } = useSuspenseQuery({
     queryKey: ["family-history"],
@@ -44,12 +50,21 @@ function SummaryContent() {
       ).data,
   })
 
-  const sensitiveCount =
-    history.data.filter((e) => e.section === "chronic" && e.sensitive).length +
-    records.data
+  const sensitiveItems = [
+    ...history.data
+      .filter(
+        (e): e is ChronicEntry => e.section === "chronic" && !!e.sensitive,
+      )
+      .map((e) => ({ value: e.id, label: chronicTitle(e, t as never) })),
+    ...records.data
       .filter((r) => r.record_type === "prescription" && !r.archived)
       .flatMap((r): SummaryMedicine[] => r.medicines)
-      .filter((m) => m.sensitive).length
+      .filter((m) => m.sensitive)
+      .map((m) => ({
+        value: m.id,
+        label: [m.name, m.dose].filter(Boolean).join(" "),
+      })),
+  ]
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -58,8 +73,13 @@ function SummaryContent() {
         familyHistory={familyHistory.data}
         history={history.data}
         records={records.data}
+        excluded={excluded}
       />
-      <ShareCard sensitiveCount={sensitiveCount} />
+      <ShareCard
+        sensitiveItems={sensitiveItems}
+        excluded={excluded}
+        onExcludedChange={setExcluded}
+      />
     </div>
   )
 }

@@ -5,6 +5,7 @@
     "subtitle": "Lo que tu médico necesita en una página, en el orden de una historia clínica."
   },
   "notRecorded": "Sin registrar",
+  "excluded": "no se comparte",
   "basic": {
     "title": "Datos básicos",
     "weight": "Peso",
@@ -38,10 +39,15 @@
   },
   "share": {
     "title": "Compartir con mi médico",
-    "description": "Revisa el resumen antes de enviarlo: tu médico verá lo mismo.",
+    "description": "Revisa el resumen antes de enviarlo.",
     "sensitiveNote_one": "Incluye {{count}} dato marcado como sensible. Tu médico lo verá con esa marca.",
     "sensitiveNote_many": "Incluye {{count}} datos marcados como sensibles. Tu médico los verá con esa marca.",
     "sensitiveNote_other": "Incluye {{count}} datos marcados como sensibles. Tu médico los verá con esa marca.",
+    "excludedNote_one": "Tu médico verá: «El paciente no compartió {{count}} dato».",
+    "excludedNote_many": "Tu médico verá: «El paciente no compartió {{count}} datos».",
+    "excludedNote_other": "Tu médico verá: «El paciente no compartió {{count}} datos».",
+    "excludeOpen": "No compartir algún dato",
+    "excludeLabel": "¿Qué no quieres compartir esta vez?",
     "format": "Compartir por",
     "formats": {
       "link": "Enlace que vence en 24 h",

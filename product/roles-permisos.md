@@ -20,7 +20,7 @@ antes de asumir (la mayoría llegan con E3/E4).
 | Entity · operation | paciente | profesional | sistema (IA/OCR) | Notes |
 |---|---|---|---|---|
 | receta · crear (foto o a mano) | ✔ | — (E4: FR-016/17 son aportes, no recetas propias) | ✖ (solo prellena; el paciente confirma) | nada se guarda sin confirmación del paciente |
-| receta · ver | ✔ (las propias) | ✔ vía enlace activo, según categorías del enlace (FR-014) | ✔ para leer/citar (E5) | |
+| receta · ver | ✔ (las propias) | ✔ vía enlace activo, salvo lo que el paciente dejó fuera del enlace (FR-014, D26) | ✔ para leer/citar (E5) | |
 | receta · corregir | ✔ (las propias) | ✖ | ✖ | rectificación ARCO |
 | receta · eliminar/archivar | ✔ (las propias) | ✖ | ✖ | cancelación ARCO; arrastra foto/adjuntos |
 | foto de receta · descargar | ✔ | — | ✖ | |
@@ -31,10 +31,10 @@ antes de asumir (la mayoría llegan con E3/E4).
 | enlace · crear/revocar | ✔ (E3) | ✖ | ✖ | revocación < 5 s (NFR-002) |
 | perfil médico (perfil básico, AHF, secciones, grupo sanguíneo, hábitos) · crear/corregir/eliminar | ✔ (lo propio) | ✖ | ✖ (futuro FR-022: sugiere qué llenar; nunca escribe) | añadido 2026-10-19 (discovery FR-028); los PR #16 y onboarding lo cumplían sin fila |
 | perfil médico · marcar sección como "ninguna" | ✔ | ✖ | ✖ | un "no" del paciente es dato clínico, no ausencia |
-| perfil médico · ver | ✔ | — (E3/E4: ¿qué secciones expone cada enlace? Salud mental ya va marcada para FR-014) | ✔ para leer/citar (E5) | |
+| perfil médico · ver | ✔ | — (E3/E4: por defecto todo, con lo sensible marcado; el paciente puede dejar datos fuera de un enlace, FR-014, D26) | ✔ para leer/citar (E5) | |
 
 ## Lo que cada rol explícitamente NO puede (sus palabras / PRD)
-- El profesional no conserva acceso tras revocarse el enlace (O3) ni ve categorías no expuestas (FR-014).
+- El profesional no conserva acceso tras revocarse el enlace (O3) ni ve lo que el paciente dejó fuera del enlace (FR-014, D26); sí ve que hay algo no compartido.
 - La IA no responde sin cita al expediente (FR-020) y su proveedor no retiene datos (NFR-005).
 - Nadie más que el paciente captura, corrige o borra su expediente en v1.
 

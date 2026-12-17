@@ -383,7 +383,7 @@ Mecánica común a las secciones de lista (todas salvo hábitos):
 | Attribute | Notes |
 |---|---|
 | condición | lista frecuente (diabetes tipo 2, hipertensión, asma, hipotiroidismo, colesterol alto, EPOC, artritis, epilepsia) + **salud mental** (depresión, ansiedad, trastorno bipolar) + "otra"; **requerido** |
-| categoría sensible | ronda 4: las de salud mental se guardan **marcadas como "salud mental"** para que FR-014 (enlaces por categoría) las oculte sin migrar datos |
+| categoría sensible | ronda 4: las de salud mental se guardan **marcadas como "salud mental"** para FR-014 sin migrar datos. Desde D26 (2026-12-17) se comparten por defecto, con la marca; dejarlas fuera de un enlace es la excepción |
 | desde cuándo | mecánica "cuándo" (edad, etapa o año) |
 | estado | **Activa / Ya no la tengo** + hasta cuándo, con la mecánica "cuándo" (ronda 2; "controlada" es juicio clínico, no se pide al paciente) |
 | tratamiento actual | texto libre opcional (ronda 2; el enlace a medicinas de receta, después) |

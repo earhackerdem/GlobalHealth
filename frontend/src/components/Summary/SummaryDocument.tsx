@@ -17,6 +17,7 @@ import {
 } from "@/components/Profile/history"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 
 // TODO(mock-en-la-app): medicines get `sensitive` with the backend; until then
 // only the mock sends it. Drop this type when the generated client has it.
@@ -50,19 +51,27 @@ function Entry({
   title,
   detail,
   sensitive,
+  excluded = false,
 }: {
   title: string
   detail?: string
   sensitive?: boolean | null
+  excluded?: boolean
 }) {
-  const { t } = useTranslation("profile")
+  const { t } = useTranslation(["profile", "summary"])
   return (
-    <li className="flex flex-col gap-0.5 [overflow-wrap:anywhere]">
+    <li
+      className={cn(
+        "flex flex-col gap-0.5 [overflow-wrap:anywhere]",
+        excluded && "rounded-md border border-dashed px-3 py-2",
+      )}
+    >
       <span className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{title}</span>
         {sensitive && (
           <Badge variant="outline">{t("history.summary.sensitive")}</Badge>
         )}
+        {excluded && <Badge variant="secondary">{t("summary:excluded")}</Badge>}
       </span>
       {detail && (
         <span className="text-sm text-muted-foreground">{detail}</span>
@@ -246,9 +255,11 @@ function Pathological({
 function Chronic({
   entries,
   profile,
+  excluded,
 }: {
   entries: ChronicEntry[]
   profile: PatientProfilePublic
+  excluded: readonly string[]
 }) {
   const { t } = useTranslation(["summary", "profile"])
   const tAny = t as unknown as TFunction
@@ -266,6 +277,7 @@ function Chronic({
             <Entry
               key={entry.id}
               sensitive={entry.sensitive}
+              excluded={excluded.includes(entry.id)}
               title={chronicTitle(entry, tAny)}
               detail={join([
                 entry.status &&
@@ -282,7 +294,13 @@ function Chronic({
   )
 }
 
-function Medication({ records }: { records: HealthRecordPublic[] }) {
+function Medication({
+  records,
+  excluded,
+}: {
+  records: HealthRecordPublic[]
+  excluded: readonly string[]
+}) {
   const { t } = useTranslation("summary")
   const prescriptions = records
     .filter((r) => r.record_type === "prescription" && !r.archived)
@@ -298,6 +316,7 @@ function Medication({ records }: { records: HealthRecordPublic[] }) {
               <Entry
                 key={medicine.id}
                 sensitive={medicine.sensitive}
+                excluded={excluded.includes(medicine.id)}
                 title={[medicine.name, medicine.dose].filter(Boolean).join(" ")}
                 detail={join([
                   medicine.frequency,
@@ -319,7 +338,9 @@ export function SummaryDocument({
   familyHistory,
   history,
   records,
+  excluded,
 }: {
+  excluded: readonly string[]
   profile: PatientProfilePublic
   familyHistory: FamilyHistoryPublic[]
   history: HistoryEntry[]
@@ -335,8 +356,9 @@ export function SummaryDocument({
           (entry): entry is ChronicEntry => entry.section === "chronic",
         )}
         profile={profile}
+        excluded={excluded}
       />
-      <Medication records={records} />
+      <Medication records={records} excluded={excluded} />
     </Card>
   )
 }

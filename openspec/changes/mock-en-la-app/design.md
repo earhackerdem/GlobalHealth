@@ -22,7 +22,7 @@ código, build de producción limpio.
 - **No se toca:** `backend/`, `frontend/src/main.tsx`, auth, `frontend/src/client/`.
 - **Lectura:** `GET /profile`, `/profile/family-history`, `/profile/history`, `/health-records/`.
 - **Compartir (provisional, solo existe en el mock):** `POST /api/v1/summary/share`
-  `{ "format": "link" | "pdf" }` → `{ "url": string }`. El contrato real se decide con el backend.
+  `{ "format": "link" | "pdf", "exclude": string[] }` → `{ "url": string }`. El contrato real se decide con el backend.
 - **Aprobación:** `product/prototipos/<slug>.aprobado.md` con `tipo: app`, `commit`, `codigo` (rutas) y `huella`
   (sha256 del contenido de esas rutas); screenshots en `product/prototipos/<slug>/`.
 
@@ -40,7 +40,9 @@ Playwright en escritorio y celular, `make build-check` en verde y en rojo provoc
 escenarios y sus tests junto con el backend.
 
 ## Criterios anotados para el backend
-- El resumen no oculta lo sensible: lo muestra con la etiqueta "sensible" (D26).
+- Por defecto se comparte todo, con la etiqueta "sensible" (D26).
+- Lo que el paciente deja fuera de un enlace se filtra **en el servidor**, y la vista del médico dice cuántos datos no
+  se compartieron. Ojo con el texto libre (tratamiento de una crónica, notas): puede repetir lo excluido.
 - Las medicinas necesitan su propia marca `sensitive`, que pone el paciente, como en las crónicas. Hoy solo existe en
   el mock.
 
