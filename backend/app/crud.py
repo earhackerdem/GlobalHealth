@@ -3,7 +3,7 @@ import logging
 import uuid
 from typing import Any
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select, update
 
 from app.core.security import get_password_hash, verify_password
 from app.models import (
@@ -12,9 +12,11 @@ from app.models import (
     ItemCreate,
     MedicalHistoryEntry,
     PatientProfile,
+    ShareLink,
     User,
     UserCreate,
     UserUpdate,
+    get_datetime_utc,
 )
 
 logger = logging.getLogger(__name__)
@@ -146,3 +148,14 @@ def unlink_diagnosis(
             session.add(row)
             changed += 1
     return changed
+
+
+def revoke_share_links(*, session: Session, owner_id: uuid.UUID) -> None:
+    """Turn off the owner's active share links: a link is a snapshot, so what
+    they delete would otherwise stay readable through it. Not committed here:
+    it goes in the caller's transaction, with the delete."""
+    session.exec(
+        update(ShareLink)
+        .where(col(ShareLink.user_id) == owner_id, col(ShareLink.revoked_at).is_(None))
+        .values(revoked_at=get_datetime_utc())
+    )

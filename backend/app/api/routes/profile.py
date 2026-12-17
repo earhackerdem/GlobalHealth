@@ -510,6 +510,7 @@ def delete_family_history(
     """Delete an owned antecedent (removing a condition removes its
     relatives line with it: they live in the same row)."""
     entry = _get_owned_family_history(session, current_user, id)
+    crud.revoke_share_links(session=session, owner_id=current_user.id)
     session.delete(entry)
     session.commit()
     return Message(message="Antecedente eliminado")
@@ -587,6 +588,7 @@ def delete_history_entry(
     DELETE unlinking this entry finishes before it, never mid-flush."""
     crud.lock_profile(session=session, owner_id=current_user.id)
     entry = _get_owned_history_entry(session, current_user, id)
+    crud.revoke_share_links(session=session, owner_id=current_user.id)
     session.delete(entry)
     session.commit()
     return Message(message="Registro eliminado")

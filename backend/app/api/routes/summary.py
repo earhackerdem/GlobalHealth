@@ -7,7 +7,6 @@ recomputed, so editing the expediente later cannot reveal what was left out.
 
 import hashlib
 import secrets
-import unicodedata
 import uuid
 from collections.abc import Iterable
 from datetime import UTC, timedelta
@@ -16,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Response
 from sqlmodel import col, select
 
-from app.api.deps import ConsentedUser, SessionDep
+from app.api.deps import ConsentedUser, CurrentUser, SessionDep
 from app.api.routes.profile import (
     _family_history_public,
     _get_or_create_profile,
@@ -24,12 +23,14 @@ from app.api.routes.profile import (
     _profile_public,
 )
 from app.core.config import settings
+from app.mentions import CHRONIC_CONDITION_NAMES, fold, mentions
 from app.models import (
     ChronicHistoryEntry,
     FamilyHistory,
     HealthRecord,
     HealthRecordMedicine,
     Message,
+    ShareConflict,
     ShareCreate,
     ShareCreated,
     SharedOpen,
@@ -44,6 +45,7 @@ from app.models import (
     SummaryMedicineEntry,
     SummaryPathologicalEntry,
     SummarySnapshot,
+    User,
     get_datetime_utc,
 )
 
@@ -54,18 +56,31 @@ public_router = APIRouter(prefix="/shared", tags=["shared"])
 LINK_LIFETIME = timedelta(hours=24)
 
 
-def _fold(value: str) -> str:
-    """Lowercase without accents, to compare names as a person would."""
-    decomposed = unicodedata.normalize("NFKD", value.casefold())
-    return "".join(c for c in decomposed if not unicodedata.combining(c)).strip()
-
-
 def _without_mentions(value: str | None, hidden: Iterable[str]) -> str | None:
     """Free text that names something left out is dropped whole."""
-    if value is None:
-        return None
-    folded = _fold(value)
-    return None if any(term in folded for term in hidden) else value
+    return None if mentions(value, hidden) else value
+
+
+def _shown_texts(summary: SummarySnapshot) -> list[str | None]:
+    """The free text of a snapshot that is never blanked: a title, or something
+    a doctor needs for safety. Naming what was left out here asks the patient
+    first."""
+    texts: list[str | None] = [row.other_text for row in summary.family]
+    for entry in summary.pathological:
+        texts += [
+            entry.other_text,
+            entry.name,
+            entry.what,
+            entry.complications,
+            entry.anesthesia_reaction_detail,
+            entry.reaction_detail,
+            entry.implant,
+            entry.sequelae,
+        ]
+    texts += [entry.other_text for entry in summary.chronic]
+    for medicine in summary.medicines:
+        texts += [medicine.dose, medicine.frequency]
+    return texts
 
 
 def _token_hash(token: str) -> str:
@@ -89,7 +104,8 @@ def _active_medicines(
 
 def _build_share(
     session: SessionDep, current_user: ConsentedUser, exclude: set[uuid.UUID]
-) -> StoredShare:
+) -> tuple[StoredShare, set[str]]:
+    """The snapshot to store, and the terms that name what was left out of it."""
     history = _owned_history(session, current_user)
     chronic = [e for e in history if isinstance(e, ChronicHistoryEntry)]
     medicines = _active_medicines(session, current_user)
@@ -103,12 +119,14 @@ def _build_share(
             detail="Solo puedes dejar fuera datos tuyos marcados como sensibles",
         )
 
-    # A medicine is left out by name: the same one in another prescription goes too.
-    medicine_names = {_fold(m.name) for m in excluded_medicines}
-    hidden = medicine_names | {
-        _fold(e.other_text) for e in excluded_chronic if e.other_text
-    }
-    hidden.discard("")
+    # A medicine is left out by name: the same one in another prescription goes
+    # too, also with its dose or brand in the name.
+    medicine_names = {fold(m.name) for m in excluded_medicines}
+    hidden = set(medicine_names)
+    for e in excluded_chronic:
+        if e.other_text:
+            hidden.add(e.other_text)
+        hidden.update(CHRONIC_CONDITION_NAMES.get(e.condition or "", ()))
 
     profile = _profile_public(
         session, current_user, _get_or_create_profile(session, current_user)
@@ -128,6 +146,9 @@ def _build_share(
         )
         if "reason" in fields:
             fields["reason"] = _without_mentions(fields["reason"], hidden)
+        # Of the sequelae, the summary shows only those of a fracture.
+        if entry.section != "fractures":
+            fields.pop("sequelae", None)
         pathological.append(SummaryPathologicalEntry.model_validate(fields))
 
     summary = SummarySnapshot(
@@ -170,26 +191,49 @@ def _build_share(
                 sensitive=m.sensitive,
             )
             for record, m in medicines
-            if _fold(m.name) not in medicine_names
+            if not mentions(m.name, medicine_names)
         ],
     )
     not_shared = len(excluded_chronic) + len(medicine_names)
-    return StoredShare(
+    stored = StoredShare(
         patient_name=current_user.full_name or None,
         not_shared=not_shared,
         summary=summary,
     )
+    return stored, hidden
 
 
-@router.post("/share", response_model=ShareCreated, status_code=201)
+@router.post(
+    "/share",
+    response_model=ShareCreated,
+    status_code=201,
+    responses={409: {"model": ShareConflict}},
+)
 def create_share(
     *, session: SessionDep, current_user: ConsentedUser, share_in: ShareCreate
 ) -> Any:
     """Create a link to the summary as it is now, minus ``exclude``. The token
-    travels in the URL fragment, which browsers do not send to the server."""
+    travels in the URL fragment, which browsers do not send to the server.
+
+    If something left out is named in text that is shared as is, no link is
+    created until the patient has seen those texts (409) and asks again with
+    ``acknowledge_mentions``."""
     if share_in.format == "pdf":
         raise HTTPException(status_code=422, detail="El PDF todavía no está disponible")
-    stored = _build_share(session, current_user, set(share_in.exclude))
+    stored, hidden = _build_share(session, current_user, set(share_in.exclude))
+    if not share_in.acknowledge_mentions:
+        texts = list(
+            dict.fromkeys(
+                text
+                for text in _shown_texts(stored.summary)
+                if text and mentions(text, hidden)
+            )
+        )
+        if texts:
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "excluded_name_in_shared_text", "texts": texts},
+            )
     token = secrets.token_urlsafe(32)
     link = ShareLink(
         user_id=current_user.id,
@@ -219,9 +263,10 @@ def read_shares(session: SessionDep, current_user: ConsentedUser) -> Any:
 
 @router.delete("/shares/{id}")
 def revoke_share(
-    session: SessionDep, current_user: ConsentedUser, id: uuid.UUID
+    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
 ) -> Message:
-    """Turn a link off (FR-012). The row stays, with its access log."""
+    """Turn a link off (FR-012). The row stays, with its access log. No consent
+    required: taking access away must work after the consent text changes."""
     link = session.get(ShareLink, id)
     if not link or link.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Enlace no encontrado")
@@ -245,6 +290,7 @@ def open_share(*, session: SessionDep, response: Response, open_in: SharedOpen) 
     # The column has no time zone and holds UTC.
     if (
         link is None
+        or not session.get_one(User, link.user_id).is_active
         or get_datetime_utc() - link.created_at.replace(tzinfo=UTC) > LINK_LIFETIME
     ):
         raise HTTPException(status_code=404, detail="Este enlace no está disponible")

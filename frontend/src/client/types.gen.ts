@@ -1161,6 +1161,27 @@ export type SecondhandSmoke = {
 };
 
 /**
+ * ShareConflict
+ */
+export type ShareConflict = {
+    detail: ShareConflictDetail;
+};
+
+/**
+ * ShareConflictDetail
+ */
+export type ShareConflictDetail = {
+    /**
+     * Code
+     */
+    code: 'excluded_name_in_shared_text';
+    /**
+     * Texts
+     */
+    texts: Array<string>;
+};
+
+/**
  * ShareCreate
  */
 export type ShareCreate = {
@@ -1172,6 +1193,10 @@ export type ShareCreate = {
      * Exclude
      */
     exclude?: Array<string>;
+    /**
+     * Acknowledge Mentions
+     */
+    acknowledge_mentions?: boolean;
 };
 
 /**
@@ -1401,6 +1426,34 @@ export type SummaryPathologicalEntry = {
     } & WhenYear) | ({
         kind: 'unknown';
     } & WhenUnknown) | null;
+    /**
+     * Complications
+     */
+    complications?: string | null;
+    /**
+     * Anesthesia Reaction
+     */
+    anesthesia_reaction?: 'yes' | 'no' | 'unknown' | null;
+    /**
+     * Anesthesia Reaction Detail
+     */
+    anesthesia_reaction_detail?: string | null;
+    /**
+     * Implant
+     */
+    implant?: string | null;
+    /**
+     * Sequelae
+     */
+    sequelae?: string | null;
+    /**
+     * Reaction
+     */
+    reaction?: 'yes' | 'no' | 'unknown' | null;
+    /**
+     * Reaction Detail
+     */
+    reaction_detail?: string | null;
 };
 
 /**
@@ -3487,6 +3540,10 @@ export type summaryCreateShareData = {
 };
 
 export type summaryCreateShareErrors = {
+    /**
+     * Conflict
+     */
+    409: ShareConflict;
     /**
      * Validation Error
      */

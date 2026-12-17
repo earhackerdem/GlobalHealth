@@ -1599,6 +1599,13 @@ class SummaryPathologicalEntry(SQLModel):
     what: str | None = None
     reason: str | None = None
     when: When | None = None
+    complications: str | None = None
+    anesthesia_reaction: YesNoUnknown | None = None
+    anesthesia_reaction_detail: str | None = None
+    implant: str | None = None
+    sequelae: str | None = None
+    reaction: YesNoUnknown | None = None
+    reaction_detail: str | None = None
 
 
 class SummaryChronicEntry(SQLModel):
@@ -1644,6 +1651,17 @@ class StoredShare(SQLModel):
 class ShareCreate(SQLModel):
     format: Literal["link", "pdf"]
     exclude: list[uuid.UUID] = Field(default=[], max_length=500)
+    # "Share it anyway", after a 409 listed the texts that name what was left out.
+    acknowledge_mentions: bool = False
+
+
+class ShareConflictDetail(SQLModel):
+    code: Literal["excluded_name_in_shared_text"]
+    texts: list[str]
+
+
+class ShareConflict(SQLModel):
+    detail: ShareConflictDetail
 
 
 class ShareCreated(SQLModel):

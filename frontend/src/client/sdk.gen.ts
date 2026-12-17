@@ -952,6 +952,10 @@ export class SummaryService {
      *
      * Create a link to the summary as it is now, minus ``exclude``. The token
      * travels in the URL fragment, which browsers do not send to the server.
+     *
+     * If something left out is named in text that is shared as is, no link is
+     * created until the patient has seen those texts (409) and asks again with
+     * ``acknowledge_mentions``.
      */
     public static createShare<ThrowOnError extends boolean = true>(options: Options<summaryCreateShareData, ThrowOnError>) {
         return (options.client ?? client).post<summaryCreateShareResponses, summaryCreateShareErrors, ThrowOnError>({
@@ -983,7 +987,8 @@ export class SummaryService {
     /**
      * Revoke Share
      *
-     * Turn a link off (FR-012). The row stays, with its access log.
+     * Turn a link off (FR-012). The row stays, with its access log. No consent
+     * required: taking access away must work after the consent text changes.
      */
     public static revokeShare<ThrowOnError extends boolean = true>(options: Options<summaryRevokeShareData, ThrowOnError>) {
         return (options.client ?? client).delete<summaryRevokeShareResponses, summaryRevokeShareErrors, ThrowOnError>({

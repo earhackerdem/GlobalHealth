@@ -462,11 +462,27 @@ export const zSecondhandSmoke = z.object({
 });
 
 /**
+ * ShareConflictDetail
+ */
+export const zShareConflictDetail = z.object({
+    code: z.literal('excluded_name_in_shared_text'),
+    texts: z.array(z.string())
+});
+
+/**
+ * ShareConflict
+ */
+export const zShareConflict = z.object({
+    detail: zShareConflictDetail
+});
+
+/**
  * ShareCreate
  */
 export const zShareCreate = z.object({
     format: z.enum(['link', 'pdf']),
-    exclude: z.array(z.uuid()).max(500).optional().default([])
+    exclude: z.array(z.uuid()).max(500).optional().default([]),
+    acknowledge_mentions: z.boolean().optional().default(false)
 });
 
 /**
@@ -979,7 +995,22 @@ export const zSummaryPathologicalEntry = z.object({
         zWhenStage.extend({ kind: z.literal('stage') }),
         zWhenYear.extend({ kind: z.literal('year') }),
         zWhenUnknown.extend({ kind: z.literal('unknown') })
-    ]).nullish()
+    ]).nullish(),
+    complications: z.string().nullish(),
+    anesthesia_reaction: z.enum([
+        'yes',
+        'no',
+        'unknown'
+    ]).nullish(),
+    anesthesia_reaction_detail: z.string().nullish(),
+    implant: z.string().nullish(),
+    sequelae: z.string().nullish(),
+    reaction: z.enum([
+        'yes',
+        'no',
+        'unknown'
+    ]).nullish(),
+    reaction_detail: z.string().nullish()
 });
 
 /**
