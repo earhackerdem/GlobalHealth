@@ -6,7 +6,7 @@ export function fold(value: string): string {
 }
 
 function words(value: string): string {
-  return ` ${(fold(value).match(/\p{L}+|\p{Nd}+/gu) ?? []).join(" ")} `
+  return ` ${(fold(value).match(/\p{L}+|\d+/gu) ?? []).join(" ")} `
 }
 
 /** True if `value` contains any of `terms` as whole words. */
