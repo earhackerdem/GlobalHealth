@@ -11,8 +11,8 @@
 - [x] 2.1 Feedback por sección hasta la aprobación de la UI (v3, `e97f080`)
 
 ## 3. Backend y tests robustos · test→impl (después de aprobar la UI)
-- [ ] 3.1 Escenarios, contrato real de compartir, tests en rojo
-- [ ] 3.2 Impl y suite verde
+- [x] 3.1 Escenarios, contrato real de compartir, tests en rojo
+- [x] 3.2 Impl y suite verde
 
 ## Close
 - [ ] evidence.md · validation.md · journal · PR · meta-improvement para cosechar (incluye `3d88d5f`)

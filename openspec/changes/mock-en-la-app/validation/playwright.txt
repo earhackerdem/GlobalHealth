@@ -1,0 +1,6 @@
+  ✓  1 [setup] › tests/auth.setup.ts:6:1 › authenticate (481ms)
+  ✓  2 [chromium] › tests/summary.spec.ts:69:1 › everything is shared by default, with what is sensitive marked (1.6s)
+  ✓  3 [chromium] › tests/summary.spec.ts:97:1 › leaving a sensitive item out of one link (1.5s)
+  ✓  4 [s26-ultra] › tests/summary.spec.ts:69:1 › everything is shared by default, with what is sensitive marked (1.5s)
+  ✓  5 [s26-ultra] › tests/summary.spec.ts:97:1 › leaving a sensitive item out of one link (1.6s)
+  5 passed (8.1s)

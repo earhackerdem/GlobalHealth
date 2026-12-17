@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.1.1, pluggy-1.6.0 -- /Users/sehnhack/projects/personal/GlobalHealth/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/sehnhack/projects/personal/GlobalHealth/backend
+configfile: pyproject.toml
+plugins: anyio-4.14.2
+collecting ... collected 20 items
+
+tests/api/routes/test_summary_share.py::test_shares_everything_by_default PASSED [  5%]
+tests/api/routes/test_summary_share.py::test_excluded_medicine_is_absent PASSED [ 10%]
+tests/api/routes/test_summary_share.py::test_excluded_chronic_is_absent PASSED [ 15%]
+tests/api/routes/test_summary_share.py::test_free_text_naming_excluded_item_is_blanked[sertralina] PASSED [ 20%]
+tests/api/routes/test_summary_share.py::test_free_text_naming_excluded_item_is_blanked[SERTRALINA 50] PASSED [ 25%]
+tests/api/routes/test_summary_share.py::test_free_text_naming_excluded_item_is_blanked[Sertral\xedna en la noche] PASSED [ 30%]
+tests/api/routes/test_summary_share.py::test_allergies_are_never_filtered PASSED [ 35%]
+tests/api/routes/test_summary_share.py::test_editing_prescription_does_not_reveal_excluded PASSED [ 40%]
+tests/api/routes/test_summary_share.py::test_later_data_is_not_shared PASSED [ 45%]
+tests/api/routes/test_summary_share.py::test_only_what_the_screen_shows PASSED [ 50%]
+tests/api/routes/test_summary_share.py::test_rejects_exclusions_that_are_not_own_sensitive_items PASSED [ 55%]
+tests/api/routes/test_summary_share.py::test_requires_session PASSED     [ 60%]
+tests/api/routes/test_summary_share.py::test_requires_consent PASSED     [ 65%]
+tests/api/routes/test_summary_share.py::test_pdf_is_not_available_yet PASSED [ 70%]
+tests/api/routes/test_summary_share.py::test_nothing_readable_at_rest PASSED [ 75%]
+tests/api/routes/test_summary_share.py::test_every_open_is_logged PASSED [ 80%]
+tests/api/routes/test_summary_share.py::test_revoked_link_stops_opening PASSED [ 85%]
+tests/api/routes/test_summary_share.py::test_only_owner_lists_and_revokes PASSED [ 90%]
+tests/api/routes/test_summary_share.py::test_medicine_sensitive_flag_round_trip PASSED [ 95%]
+tests/api/routes/test_summary_share.py::test_excluding_a_medicine_hides_it_from_every_prescription PASSED [100%]
+
+============================== 20 passed in 2.13s ==============================
