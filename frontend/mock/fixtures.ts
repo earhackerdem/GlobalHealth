@@ -37,7 +37,7 @@ export const profile: PatientProfilePublic = {
   latest_weight: { value: 64, measured_on: "2026-11-20" },
   latest_height: { value: 162, measured_on: "2026-11-20" },
   blood_type: "O+",
-  sections_none: ["fractures", "transfusions"],
+  sections_none: ["fractures"],
 }
 
 export const familyHistory: FamilyHistoriesPublic = {
@@ -61,7 +61,7 @@ export const familyHistory: FamilyHistoriesPublic = {
 }
 
 export const history: HistoryEntriesPublic = {
-  count: 5,
+  count: 7,
   data: [
     {
       id: id(21),
@@ -104,6 +104,31 @@ export const history: HistoryEntriesPublic = {
       kind: "surgery",
       name: "Apendicectomía",
       when: { kind: "year", value: 2009 },
+      reason: "Apendicitis aguda",
+      anesthesia_reaction: "yes",
+      anesthesia_reaction_detail: "náuseas intensas y baja de presión",
+      complications: "Infección leve de la herida",
+    },
+    // Names a sensitive medicine in its title: leaving Sertralina out of a
+    // share shows the warning before the link is made.
+    {
+      id: id(26),
+      created_at: at,
+      section: "surgeries",
+      kind: "hospitalization",
+      name: "Observación por ajuste de Sertralina",
+      when: { kind: "year", value: 2025 },
+      reason: "Mareo al subir la dosis de Sertralina",
+    },
+    {
+      id: id(27),
+      created_at: at,
+      section: "transfusions",
+      when: { kind: "year", value: 2009 },
+      reason: "anemia",
+      component: "blood",
+      reaction: "yes",
+      reaction_detail: "urticaria y fiebre",
     },
   ],
 }
@@ -145,7 +170,7 @@ function prescription(
 }
 
 export const healthRecords: HealthRecordsPublic = {
-  count: 4,
+  count: 5,
   data: [
     prescription(31, "2026-11-18", false, [
       ["Amoxicilina", "500 mg", "cada 8 horas"],
@@ -155,6 +180,10 @@ export const healthRecords: HealthRecordsPublic = {
     ]),
     prescription(33, "2026-10-07", false, [
       ["Sertralina", "50 mg", "una vez al día", true],
+    ]),
+    // The same medicine under a longer name: it drops with Sertralina.
+    prescription(35, "2026-06-15", false, [
+      ["Sertralina (Altruline)", "25 mg", "una vez al día"],
     ]),
     prescription(34, "2024-02-11", true, [
       ["Naproxeno", "250 mg", "cada 12 horas"],

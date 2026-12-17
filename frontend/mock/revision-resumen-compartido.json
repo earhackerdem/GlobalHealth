@@ -1,7 +1,7 @@
 {
   "slug": "resumen-compartido",
-  "version": 1,
-  "cambios": "Primera versión de lo que ve el médico al abrir el enlace.",
+  "version": 2,
+  "cambios": "El médico ve el motivo de la cirugía y, destacadas, las reacciones a la anestesia y a la transfusión.",
   "codigo": [
     "frontend/src/routes/compartido.tsx",
     "frontend/src/components/SharedSummary",

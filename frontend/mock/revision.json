@@ -1,7 +1,7 @@
 {
   "slug": "resumen-medico",
-  "version": 4,
-  "cambios": "Al generar el enlace salen un botón para copiarlo y su código QR.",
+  "version": 5,
+  "cambios": "Cirugías y transfusiones con motivo y reacciones; aviso antes de compartir si algo que dejas fuera aparece en otro dato; el enlace anterior se puede desactivar.",
   "codigo": [
     "frontend/src/routes/_layout/resumen.tsx",
     "frontend/src/components/Summary",

@@ -4,7 +4,7 @@
 import { HttpResponse, http } from "msw"
 
 import * as f from "./fixtures"
-import { openToken, tokenFor } from "./shared"
+import { issue, mentionedTexts, openToken, revoke } from "./shared"
 
 const api = (path: string) => `*/api/v1${path}`
 
@@ -21,23 +21,36 @@ export const handlers = [
   http.get(api("/health-records/"), () => HttpResponse.json(f.healthRecords)),
   http.get(api("/items/"), () => HttpResponse.json({ data: [], count: 0 })),
   http.post(api("/summary/share"), async ({ request }) => {
-    const { format, exclude } = (await request.json()) as {
-      format: "link" | "pdf"
-      exclude: string[]
-    }
+    const { format, exclude, acknowledge_mentions } =
+      (await request.json()) as {
+        format: "link" | "pdf"
+        exclude: string[]
+        acknowledge_mentions?: boolean
+      }
     await new Promise((resolve) => setTimeout(resolve, 600))
+    const texts = acknowledge_mentions ? [] : mentionedTexts(exclude)
+    if (format === "link" && texts.length > 0)
+      return HttpResponse.json(
+        { detail: { code: "excluded_name_in_shared_text", texts } },
+        { status: 409 },
+      )
+    const link = issue(exclude)
     // PDF does not exist yet; the link opens the doctor's page of this mock.
     const origin = request.headers.get("x-mock-origin") ?? ""
     return HttpResponse.json(
       {
-        id: crypto.randomUUID(),
+        id: link.id,
         url:
           format === "pdf"
             ? "https://example.com/r/demo.pdf"
-            : `${origin}/compartido#${tokenFor(exclude)}`,
+            : `${origin}/compartido#${link.token}`,
       },
       { status: 201 },
     )
+  }),
+  http.delete(api("/summary/shares/:id"), ({ params }) => {
+    revoke(String(params.id))
+    return HttpResponse.json({ message: "Enlace desactivado" })
   }),
   http.post(api("/shared/open"), async ({ request }) => {
     const { token } = (await request.json()) as { token: string }
