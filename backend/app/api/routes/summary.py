@@ -1,6 +1,6 @@
 """Sharing the summary for a doctor (FR-012, FR-014, D26).
 
-Contract in openspec/changes/mock-en-la-app/design.md, «Contrato de compartir».
+Contract in openspec/changes/archive/2026-12-17-mock-en-la-app/design.md, «Contrato de compartir».
 A link stores an encrypted snapshot, filtered when it is created: it is never
 recomputed, so editing the expediente later cannot reveal what was left out.
 """
