@@ -205,6 +205,14 @@ def update_health_record(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+    # An archived prescription leaves the summary: a link made before would
+    # keep showing it as current medication.
+    if (
+        record.record_type == "prescription"
+        and not record.archived
+        and update_dict.get("archived")
+    ):
+        crud.revoke_share_links(session=session, owner_id=current_user.id)
     record.sqlmodel_update(update_dict)
     if replacement is not None:
         before = Counter(fold(medicine.name) for medicine in record.medicines)
