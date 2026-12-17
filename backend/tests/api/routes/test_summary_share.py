@@ -767,7 +767,6 @@ def test_deleting_shared_data_turns_off_active_links(
     "change",
     [
         {"notes": "otra nota"},
-        {"archived": True},
         {"medicines": [SERTRALINE, {"name": "Levotiroxina", "dose": "100 mcg"}]},
         {"medicines": [SERTRALINE, LEVOTHYROXINE, {"name": "Paracetamol"}]},
     ],
@@ -779,6 +778,54 @@ def test_editing_without_removing_keeps_links(
     share = _share(client, patient)
     r = client.patch(
         f"{API}/health-records/{record['id']}", headers=patient, json=change
+    )
+    assert r.status_code == 200, r.text
+    _open(client, share)
+
+
+def test_archiving_a_prescription_turns_off_active_links(
+    client: TestClient, patient: Headers
+) -> None:
+    record = _prescription(client, patient, SERTRALINE, LEVOTHYROXINE)
+    share = _share(client, patient)
+    r = client.patch(
+        f"{API}/health-records/{record['id']}", headers=patient, json={"archived": True}
+    )
+    assert r.status_code == 200, r.text
+    _assert_off(client, share)
+
+
+def test_unarchiving_a_prescription_keeps_links(
+    client: TestClient, patient: Headers
+) -> None:
+    record = _prescription(client, patient, LEVOTHYROXINE)
+    url = f"{API}/health-records/{record['id']}"
+    r = client.patch(url, headers=patient, json={"archived": True})
+    assert r.status_code == 200, r.text
+    share = _share(client, patient)
+    r = client.patch(url, headers=patient, json={"archived": False})
+    assert r.status_code == 200, r.text
+    _open(client, share)
+
+
+def test_archiving_what_is_not_a_prescription_keeps_links(
+    client: TestClient, patient: Headers
+) -> None:
+    r = client.post(
+        f"{API}/health-records/",
+        headers=patient,
+        json={
+            "record_type": "diagnosis",
+            "occurred_on": "2026-03-10",
+            "diagnosis": "Faringitis",
+        },
+    )
+    assert r.status_code == 201, r.text
+    share = _share(client, patient)
+    r = client.patch(
+        f"{API}/health-records/{r.json()['id']}",
+        headers=patient,
+        json={"archived": True},
     )
     assert r.status_code == 200, r.text
     _open(client, share)
