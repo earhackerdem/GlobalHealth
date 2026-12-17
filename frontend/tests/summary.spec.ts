@@ -142,3 +142,26 @@ test("the doctor opens the link without an account", async ({
   ).toBeVisible()
   await context.close()
 })
+
+test("the link can be copied and scanned", async ({
+  page,
+  request,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await patientWithSummary(page, request)
+  const created = page.waitForResponse((response) =>
+    response.url().endsWith("/api/v1/summary/share"),
+  )
+  await page.getByRole("button", { name: "Compartir con mi médico" }).click()
+  const { url } = (await (await created).json()) as { url: string }
+
+  await expect(
+    page.getByRole("img", { name: "Código QR del enlace" }),
+  ).toBeVisible()
+  await page.getByRole("button", { name: "Copiar enlace" }).click()
+  await expect(
+    page.getByRole("button", { name: "Enlace copiado" }),
+  ).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
+})

@@ -63,7 +63,6 @@ Not applicable: interruption — apagar dos veces es idempotente
 Not applicable: dependency — no llama a servicios externos
 
 ## What it does NOT do yet (boundary)
-- No hay página para el médico: el enlace se crea, pero abrirlo en el navegador todavía no muestra el resumen.
 - PDF todavía no.
 - No hay dónde marcar una medicina como sensible desde la app, ni dónde ver o apagar tus enlaces.
 
