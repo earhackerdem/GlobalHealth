@@ -4,6 +4,7 @@ import {
   type Page,
   test,
 } from "@playwright/test"
+import jsQR from "jsqr"
 import { createUser } from "./utils/privateApi"
 import { randomEmail, randomPassword } from "./utils/random"
 import { logInUser } from "./utils/user"
@@ -45,6 +46,26 @@ async function patientWithSummary(page: Page, request: APIRequestContext) {
     ],
   })
   await page.goto("/resumen")
+  return { create, headers }
+}
+
+/** Taps the share button and returns the URL of the link it creates. */
+async function generate(page: Page) {
+  const created = page.waitForResponse((response) =>
+    response.url().endsWith("/api/v1/summary/share"),
+  )
+  await page
+    .getByRole("button", { name: "Compartir con mi médico", exact: true })
+    .click()
+  const response = await created
+  expect(response.status()).toBe(201)
+  return ((await response.json()) as { url: string }).url
+}
+
+async function leaveOut(page: Page, name: string) {
+  const open = page.getByRole("button", { name: "No compartir algún dato" })
+  if (await open.isVisible()) await open.click()
+  await page.getByRole("button", { name, exact: true }).click()
 }
 
 async function generateAndOpen(page: Page, request: APIRequestContext) {
@@ -172,4 +193,240 @@ test("the link can be copied and scanned", async ({ page, request }) => {
     page.getByRole("button", { name: "Enlace copiado" }),
   ).toBeVisible()
   await expect(page.locator("body")).toHaveAttribute("data-copied", url)
+})
+
+test("the doctor sees the allergies", async ({ page, request }) => {
+  const { headers } = await patientWithSummary(page, request)
+  const saved = await request.put(`${API}/profile`, {
+    headers,
+    data: { allergies: "Penicilina" },
+  })
+  expect(saved.ok()).toBe(true)
+  const url = await generate(page)
+
+  await page.goto(`/compartido${new URL(url).hash}`)
+  const basics = page.locator('[data-seccion="datos-basicos"]')
+  await expect(basics).toContainText("Penicilina")
+  await expect(page.locator("body")).not.toContainText("Sin alergias")
+})
+
+test("reasons, reactions, implants and sequelae are on both documents", async ({
+  page,
+  request,
+}) => {
+  const { create } = await patientWithSummary(page, request)
+  await create("/profile/history", {
+    section: "surgeries",
+    kind: "surgery",
+    name: "Colecistectomía",
+    reason: "Cálculos en la vesícula",
+    complications: "Sangrado leve",
+    anesthesia_reaction: "yes",
+    anesthesia_reaction_detail: "Broncoespasmo",
+    implant: "Clips de titanio",
+  })
+  await create("/profile/history", {
+    section: "fractures",
+    what: "Fémur",
+    implant: "Clavo intramedular",
+    sequelae: "Cojera leve",
+  })
+  await create("/profile/history", {
+    section: "transfusions",
+    reaction: "yes",
+    reaction_detail: "Urticaria",
+  })
+
+  const expectAll = async () => {
+    const section = page.locator('[data-seccion="patologicos"]')
+    for (const text of [
+      "Motivo: Cálculos en la vesícula",
+      "Complicaciones: Sangrado leve",
+      "Material implantado: Clips de titanio",
+      "Material implantado: Clavo intramedular",
+      "Secuelas: Cojera leve",
+    ])
+      await expect(section.getByText(text)).toBeVisible()
+    await expect(section.locator('[data-reaccion="yes"]')).toHaveText([
+      "Reacción a la anestesia: Broncoespasmo",
+      "Reacción a la transfusión: Urticaria",
+    ])
+  }
+  await page.reload()
+  await expectAll()
+  const url = await generate(page)
+  await page.goto(`/compartido${new URL(url).hash}`)
+  await expectAll()
+})
+
+test("the preview marks every medicine that will be dropped", async ({
+  page,
+  request,
+}) => {
+  const { create } = await patientWithSummary(page, request)
+  await create("/health-records/", {
+    record_type: "prescription",
+    occurred_on: "2026-04-02",
+    medicines: [{ name: "Sertralina (Altruline)" }, { name: "Paracetamol" }],
+  })
+  await page.reload()
+  await leaveOut(page, "Sertralina 50 mg")
+  const rows = page.locator('[data-seccion="medicacion"]').getByRole("listitem")
+  await expect(rows.filter({ hasText: "Altruline" })).toContainText(
+    "no se comparte",
+  )
+  await expect(rows.filter({ hasText: "no se comparte" })).toHaveCount(2)
+
+  const shared = await generateAndOpen(page, request)
+  expect(shared.summary.medicines.map((m) => m.name)).toEqual([
+    "Paracetamol",
+    "Levotiroxina",
+  ])
+})
+
+test("preview and exclusions reach beyond the newest 100 records", async ({
+  page,
+  request,
+}) => {
+  const { create } = await patientWithSummary(page, request)
+  for (let batch = 0; batch < 10; batch++)
+    await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        create("/health-records/", {
+          record_type: "diagnosis",
+          title: `Control ficticio ${batch}-${i}`,
+          occurred_on: "2026-06-01",
+        }),
+      ),
+    )
+  await page.reload()
+  await expect(
+    page
+      .locator('[data-seccion="medicacion"]')
+      .getByRole("listitem")
+      .filter({ hasText: "Sertralina" }),
+  ).toBeVisible()
+  await leaveOut(page, "Sertralina 50 mg")
+  const shared = await generateAndOpen(page, request)
+  expect(shared.not_shared).toBe(1)
+  expect(JSON.stringify(shared)).not.toContain("Sertralina")
+})
+
+test("a left-out name in a shown field asks before creating the link", async ({
+  page,
+  request,
+}) => {
+  const { create, headers } = await patientWithSummary(page, request)
+  await create("/profile/history", {
+    section: "surgeries",
+    kind: "hospitalization",
+    name: "Internamiento por ajuste de Sertralina",
+  })
+  await page.reload()
+  await leaveOut(page, "Sertralina 50 mg")
+  const links = async () => {
+    const response = await request.get(`${API}/summary/shares`, { headers })
+    return ((await response.json()) as { count: number }).count
+  }
+  const submit = page.getByRole("button", {
+    name: "Compartir con mi médico",
+    exact: true,
+  })
+
+  await submit.click()
+  const warning = page.getByRole("alert").filter({
+    hasText: "Algo que dejaste fuera aparece en otro dato",
+  })
+  await expect(warning).toContainText("Internamiento por ajuste de Sertralina")
+  expect(await links()).toBe(0)
+
+  await warning.getByRole("button", { name: "Volver sin compartir" }).click()
+  await expect(warning).not.toBeVisible()
+  expect(await links()).toBe(0)
+
+  await submit.click()
+  const created = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/summary/share") &&
+      response.status() === 201,
+  )
+  await warning.getByRole("button", { name: "Compartir así" }).click()
+  const { url } = (await (await created).json()) as { url: string }
+  await expect(page.getByRole("status")).toContainText(url)
+  await expect(warning).not.toBeVisible()
+  expect(await links()).toBe(1)
+})
+
+test("changing the exclusions hides the link and offers to turn it off", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  const url = await generate(page)
+  const token = new URL(url).hash.slice(1)
+  const open = () => request.post(`${API}/shared/open`, { data: { token } })
+  const copyButton = page.getByRole("button", { name: "Copiar enlace" })
+  const qr = page.getByRole("img", { name: "Código QR del enlace" })
+  await expect(copyButton).toBeVisible()
+  await expect(qr).toBeVisible()
+  const notice = page.getByText("Tu enlace anterior sigue activo")
+  await expect(notice).not.toBeVisible()
+
+  await leaveOut(page, "Sertralina 50 mg")
+  await expect(page.locator("body")).not.toContainText(url)
+  await expect(copyButton).toHaveCount(0)
+  await expect(qr).toHaveCount(0)
+  await expect(notice).toBeVisible()
+  expect((await open()).status()).toBe(200)
+
+  await page.getByRole("button", { name: "Desactivar enlace anterior" }).click()
+  await expect(notice).not.toBeVisible()
+  expect((await open()).status()).toBe(404)
+})
+
+test("the QR code is the generated link", async ({ page, request }) => {
+  await patientWithSummary(page, request)
+  const url = await generate(page)
+  const size = 528
+  const pixels = await page
+    .getByRole("img", { name: "Código QR del enlace" })
+    .evaluate(async (svg, side) => {
+      const image = new Image()
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+        new XMLSerializer().serializeToString(svg),
+      )}`
+      await image.decode()
+      const canvas = document.createElement("canvas")
+      canvas.width = canvas.height = side
+      const context = canvas.getContext("2d") as CanvasRenderingContext2D
+      context.drawImage(image, 0, 0, side, side)
+      return Array.from(context.getImageData(0, 0, side, side).data)
+    }, size)
+  expect(jsQR(new Uint8ClampedArray(pixels), size, size)?.data).toBe(url)
+})
+
+test("the link is copied with the Clipboard API", async ({ page, request }) => {
+  // localhost has the real API; CI serves plain http on another host, where
+  // navigator.clipboard is undefined and a stand-in takes its place.
+  await page.addInitScript(() => {
+    if (navigator.clipboard) return
+    let text = ""
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (value: string) => {
+          text = value
+        },
+        readText: async () => text,
+      },
+    })
+  })
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  await patientWithSummary(page, request)
+  const url = await generate(page)
+
+  await page.getByRole("button", { name: "Copiar enlace" }).click()
+  await expect(
+    page.getByRole("button", { name: "Enlace copiado" }),
+  ).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
 })
