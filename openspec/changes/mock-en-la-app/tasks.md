@@ -15,9 +15,9 @@
 - [x] 3.2 Impl y suite verde
 
 ## 4. Página del médico (pedido de Saúl Pérez, 2026-12-17) · mismo flujo: mock → aprobación → backend y tests
-- [ ] 4.1 `/compartido` en modo mock con feedback por sección, escritorio y celular
-- [ ] 4.2 Aprobación de la UI
-- [ ] 4.3 Lo que la página pida al backend (nombre del paciente) y su e2e
+- [x] 4.1 `/compartido` en modo mock con feedback por sección, escritorio y celular
+- [x] 4.2 Aprobación de la UI (v1)
+- [x] 4.3 Lo que la página pida al backend (nombre del paciente) y su e2e
 
 ## Close
 - [ ] evidence.md · validation.md · journal · PR · meta-improvement para cosechar (incluye `3d88d5f`)
