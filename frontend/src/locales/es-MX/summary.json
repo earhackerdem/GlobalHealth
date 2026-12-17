@@ -1,0 +1,99 @@
+{
+  "page": {
+    "pageTitle": "Resumen para tu médico",
+    "title": "Resumen para tu médico",
+    "subtitle": "Lo que tu médico necesita en una página, en el orden de una historia clínica."
+  },
+  "notRecorded": "Sin registrar",
+  "excluded": "no se comparte",
+  "basic": {
+    "title": "Datos básicos",
+    "weight": "Peso",
+    "height": "Estatura",
+    "bloodType": "Sangre",
+    "allergies": "Alergias a medicamentos",
+    "noAllergies": "Sin alergias a medicamentos registradas"
+  },
+  "family": {
+    "title": "Heredofamiliares"
+  },
+  "pathological": {
+    "title": "Patológicos",
+    "denied": "Negados",
+    "hospitalized": "con hospitalización",
+    "facts": {
+      "reason": "Motivo: {{value}}",
+      "complications": "Complicaciones: {{value}}",
+      "implant": "Material implantado: {{value}}",
+      "sequelae": "Secuelas: {{value}}"
+    },
+    "reaction": {
+      "anesthesia": {
+        "yes": "Reacción a la anestesia",
+        "no": "Sin reacción a la anestesia",
+        "unknown": "No sabe si tuvo reacción a la anestesia"
+      },
+      "transfusion": {
+        "yes": "Reacción a la transfusión",
+        "no": "Sin reacción a la transfusión",
+        "unknown": "No sabe si tuvo reacción a la transfusión"
+      }
+    },
+    "groups": {
+      "past": "Enfermedades pasadas",
+      "surgeries": "Cirugías y hospitalizaciones",
+      "fractures": "Traumáticos",
+      "transfusions": "Transfusionales"
+    }
+  },
+  "chronic": {
+    "title": "Crónicos",
+    "denied": "Negados"
+  },
+  "medication": {
+    "title": "Medicación",
+    "empty": "Sin recetas registradas",
+    "prescribedOn": "receta del {{date}}"
+  },
+  "share": {
+    "title": "Compartir con mi médico",
+    "description": "Revisa el resumen antes de enviarlo.",
+    "sensitiveNote_one": "Incluye {{count}} dato marcado como sensible. Tu médico lo verá con esa marca.",
+    "sensitiveNote_many": "Incluye {{count}} datos marcados como sensibles. Tu médico los verá con esa marca.",
+    "sensitiveNote_other": "Incluye {{count}} datos marcados como sensibles. Tu médico los verá con esa marca.",
+    "excludedNote_one": "Tu médico verá: «El paciente no compartió {{count}} dato».",
+    "excludedNote_many": "Tu médico verá: «El paciente no compartió {{count}} datos».",
+    "excludedNote_other": "Tu médico verá: «El paciente no compartió {{count}} datos».",
+    "excludeOpen": "No compartir algún dato",
+    "excludeLabel": "¿Qué no quieres compartir esta vez?",
+    "format": "Compartir por",
+    "formats": {
+      "link": "Enlace que vence en 24 h",
+      "pdf": "PDF"
+    },
+    "submit": "Compartir con mi médico",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "copyFailed": "No pudimos copiar el enlace. Selecciónalo y cópialo a mano.",
+    "qrTitle": "Código QR del enlace",
+    "qrHint": "Tu médico puede escanearlo con su cámara.",
+    "warning": {
+      "title": "Algo que dejaste fuera aparece en otro dato",
+      "body": "Todavía no se creó el enlace. Si lo compartes así, tu médico leerá esto:",
+      "confirm": "Compartir así",
+      "back": "Volver sin compartir"
+    },
+    "previous": {
+      "notice_one": "Tu enlace anterior sigue activo: quien lo tenga puede abrirlo.",
+      "notice_many": "Tus {{count}} enlaces anteriores siguen activos: quien los tenga puede abrirlos.",
+      "notice_other": "Tus {{count}} enlaces anteriores siguen activos: quien los tenga puede abrirlos.",
+      "revoke_one": "Desactivar enlace anterior",
+      "revoke_many": "Desactivar enlaces anteriores",
+      "revoke_other": "Desactivar enlaces anteriores"
+    },
+    "ready": {
+      "link": "Tu enlace está listo",
+      "pdf": "Tu PDF está listo"
+    }
+  }
+}

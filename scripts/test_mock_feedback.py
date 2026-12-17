@@ -3,6 +3,7 @@
 Playwright de node_modules (bun install) y se salta con aviso si no está.
 Uso: python3 scripts/test_mock_feedback.py
 """
+import importlib.util
 import json
 import os
 import shutil
@@ -171,6 +172,51 @@ class Aprobacion(Base):
     def test_aprobar_sin_nombre(self):
         self.assertEqual(self.correr(self.mock).returncode, 0)
         self.assertNotEqual(self.correr("--aprobar", self.mock).returncode, 0)
+
+
+class AprobacionApp(Base):
+    """Una pantalla de la app se aprueba con la huella de su código (tipo: app)."""
+
+    def setUp(self):
+        super().setUp()
+        with open(os.path.join(self.dir, "harness.json"), "w") as f:
+            json.dump({"name": "t", "track": "mvp"}, f)
+        os.makedirs(os.path.join(self.dir, "src", "pantalla"))
+        self.pantalla = os.path.join(self.dir, "src", "pantalla", "resumen.tsx")
+        self.escribir_pantalla("<p>resumen</p>")
+        codigo = ["src/pantalla"]
+        spec = importlib.util.spec_from_file_location("mock_feedback", SCRIPT)
+        modulo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo)
+        self.registro = os.path.join(self.dir, "product", "prototipos", "resumen.aprobado.md")
+        with open(self.registro, "w", encoding="utf-8") as f:
+            f.write("---\nmock: /resumen\ntipo: app\nversion: 1\naprobado_por: Persona de prueba\nfecha: 2026-12-17\n"
+                    "commit: abc\ncodigo: %s\nhuella: %s\n---\n" % (json.dumps(codigo), modulo.huella_codigo(self.dir, codigo)))
+
+    def escribir_pantalla(self, texto, ruta=None):
+        with open(ruta or self.pantalla, "w", encoding="utf-8") as f:
+            f.write(texto)
+
+    def track_check(self):
+        r = subprocess.run([sys.executable, TRACK, "--root", self.dir, "check"], capture_output=True, text=True)
+        return r.stdout + r.stderr
+
+    def test_vigente_sin_cambios(self):
+        salida = self.track_check()
+        self.assertNotIn("no approved mock", salida)
+        self.assertNotIn("changed since its approval", salida)
+
+    def test_vence_si_cambia_un_archivo_del_codigo(self):
+        self.escribir_pantalla("<p>otra pantalla</p>")
+        self.assertIn("changed since its approval", self.track_check())
+
+    def test_vence_si_aparece_un_archivo_en_el_codigo(self):
+        self.escribir_pantalla("export {}", os.path.join(os.path.dirname(self.pantalla), "nuevo.ts"))
+        self.assertIn("changed since its approval", self.track_check())
+
+    def test_no_vence_por_un_archivo_fuera_del_codigo(self):
+        self.escribir_pantalla("otra cosa", os.path.join(self.dir, "src", "ajeno.ts"))
+        self.assertNotIn("changed since its approval", self.track_check())
 
 
 def playwright_disponible():

@@ -86,8 +86,7 @@ test.use({ storageState: { cookies: [], origins: [] } })
 //   "Consumo de alcohol u otras sustancias" (las 4 últimas bajo el subtítulo
 //   "Salud mental y adicciones") y "Otra" (con caja de texto cuyo nombre
 //   accesible contiene "cuál").
-//   Checkbox "Sensible" (ayuda "Podrás ocultarla cuando compartas tu
-//   expediente"); por omisión sigue a la condición mientras no se toque.
+//   Checkbox "Sensible" (ayuda "Tu médico la verá marcada como sensible"); por omisión sigue a la condición mientras no se toque.
 //   Chips "Activa" / "Ya no la tengo". WhenField dos veces: group
 //   "¿Desde cuándo?" y, solo con "Ya no la tengo", group "¿Hasta cuándo?"
 //   (cada uno con "Edad que tenías" y los chips de etapa, como "¿Cuándo?").
@@ -856,7 +855,7 @@ test.describe("Perfil médico — enfermedades crónicas (perfil-cronicas, grupo
     await startAdd(page)
     await expect(page.getByText("Salud mental y adicciones")).toBeVisible()
     await expect(
-      page.getByText("Podrás ocultarla cuando compartas tu expediente"),
+      page.getByText("Tu médico la verá marcada como sensible"),
     ).toBeVisible()
     await choose(page, CONDITION, "Ansiedad")
     await expect(sensitiveBox(page)).toBeChecked()

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
+import { Route as CompartidoRouteImport } from './routes/compartido'
 import { Route as GoogleCallbackRouteImport } from './routes/google-callback'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
@@ -20,12 +21,18 @@ import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutExpedienteRouteImport } from './routes/_layout/expediente'
 import { Route as LayoutItemsRouteImport } from './routes/_layout/items'
 import { Route as LayoutPerfilRouteImport } from './routes/_layout/perfil'
+import { Route as LayoutResumenRouteImport } from './routes/_layout/resumen'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as LayoutPerfilSeccionRouteImport } from './routes/_layout/perfil_.$seccion'
 import { Route as LayoutPerfilHabitosRouteImport } from './routes/_layout/perfil_.habitos'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompartidoRoute = CompartidoRouteImport.update({
+  id: '/compartido',
+  path: '/compartido',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GoogleCallbackRoute = GoogleCallbackRouteImport.update({
@@ -78,6 +85,11 @@ const LayoutPerfilRoute = LayoutPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutResumenRoute = LayoutResumenRouteImport.update({
+  id: '/resumen',
+  path: '/resumen',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -96,6 +108,7 @@ const LayoutPerfilHabitosRoute = LayoutPerfilHabitosRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
+  '/compartido': typeof CompartidoRoute
   '/google-callback': typeof GoogleCallbackRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
@@ -105,11 +118,13 @@ export interface FileRoutesByFullPath {
   '/expediente': typeof LayoutExpedienteRoute
   '/items': typeof LayoutItemsRoute
   '/perfil': typeof LayoutPerfilRoute
+  '/resumen': typeof LayoutResumenRoute
   '/settings': typeof LayoutSettingsRoute
   '/perfil/$seccion': typeof LayoutPerfilSeccionRoute
   '/perfil/habitos': typeof LayoutPerfilHabitosRoute
 }
 export interface FileRoutesByTo {
+  '/compartido': typeof CompartidoRoute
   '/google-callback': typeof GoogleCallbackRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
@@ -119,6 +134,7 @@ export interface FileRoutesByTo {
   '/expediente': typeof LayoutExpedienteRoute
   '/items': typeof LayoutItemsRoute
   '/perfil': typeof LayoutPerfilRoute
+  '/resumen': typeof LayoutResumenRoute
   '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
   '/perfil/$seccion': typeof LayoutPerfilSeccionRoute
@@ -127,6 +143,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
+  '/compartido': typeof CompartidoRoute
   '/google-callback': typeof GoogleCallbackRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
@@ -136,6 +153,7 @@ export interface FileRoutesById {
   '/_layout/expediente': typeof LayoutExpedienteRoute
   '/_layout/items': typeof LayoutItemsRoute
   '/_layout/perfil': typeof LayoutPerfilRoute
+  '/_layout/resumen': typeof LayoutResumenRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/perfil_/$seccion': typeof LayoutPerfilSeccionRoute
@@ -145,6 +163,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/compartido'
     | '/google-callback'
     | '/login'
     | '/recover-password'
@@ -154,11 +173,13 @@ export interface FileRouteTypes {
     | '/expediente'
     | '/items'
     | '/perfil'
+    | '/resumen'
     | '/settings'
     | '/perfil/$seccion'
     | '/perfil/habitos'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/compartido'
     | '/google-callback'
     | '/login'
     | '/recover-password'
@@ -168,6 +189,7 @@ export interface FileRouteTypes {
     | '/expediente'
     | '/items'
     | '/perfil'
+    | '/resumen'
     | '/settings'
     | '/'
     | '/perfil/$seccion'
@@ -175,6 +197,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_layout'
+    | '/compartido'
     | '/google-callback'
     | '/login'
     | '/recover-password'
@@ -184,6 +207,7 @@ export interface FileRouteTypes {
     | '/_layout/expediente'
     | '/_layout/items'
     | '/_layout/perfil'
+    | '/_layout/resumen'
     | '/_layout/settings'
     | '/_layout/'
     | '/_layout/perfil_/$seccion'
@@ -192,6 +216,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
+  CompartidoRoute: typeof CompartidoRoute
   GoogleCallbackRoute: typeof GoogleCallbackRoute
   LoginRoute: typeof LoginRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
@@ -206,6 +231,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof LayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compartido': {
+      id: '/compartido'
+      path: '/compartido'
+      fullPath: '/compartido'
+      preLoaderRoute: typeof CompartidoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/google-callback': {
@@ -278,6 +310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutPerfilRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/resumen': {
+      id: '/_layout/resumen'
+      path: '/resumen'
+      fullPath: '/resumen'
+      preLoaderRoute: typeof LayoutResumenRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/settings': {
       id: '/_layout/settings'
       path: '/settings'
@@ -307,6 +346,7 @@ interface LayoutRouteChildren {
   LayoutExpedienteRoute: typeof LayoutExpedienteRoute
   LayoutItemsRoute: typeof LayoutItemsRoute
   LayoutPerfilRoute: typeof LayoutPerfilRoute
+  LayoutResumenRoute: typeof LayoutResumenRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
   LayoutPerfilSeccionRoute: typeof LayoutPerfilSeccionRoute
@@ -318,6 +358,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutExpedienteRoute: LayoutExpedienteRoute,
   LayoutItemsRoute: LayoutItemsRoute,
   LayoutPerfilRoute: LayoutPerfilRoute,
+  LayoutResumenRoute: LayoutResumenRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
   LayoutPerfilSeccionRoute: LayoutPerfilSeccionRoute,
@@ -329,6 +370,7 @@ const LayoutRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
+  CompartidoRoute: CompartidoRoute,
   GoogleCallbackRoute: GoogleCallbackRoute,
   LoginRoute: LoginRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,

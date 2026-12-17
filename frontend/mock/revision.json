@@ -1,0 +1,32 @@
+{
+  "slug": "resumen-medico",
+  "version": 5,
+  "cambios": "Cirugías y transfusiones con motivo y reacciones; aviso antes de compartir si algo que dejas fuera aparece en otro dato; el enlace anterior se puede desactivar.",
+  "codigo": [
+    "frontend/src/routes/_layout/resumen.tsx",
+    "frontend/src/components/Summary",
+    "frontend/src/locales/es-MX/summary.json",
+    "frontend/mock/fixtures.ts"
+  ],
+  "ruta": "/resumen",
+  "secciones": [
+    {
+      "id": "datos-basicos",
+      "titulo": "Datos básicos y alergias",
+      "tipo": "proceso"
+    },
+    {
+      "id": "heredofamiliares",
+      "titulo": "Heredofamiliares",
+      "tipo": "proceso"
+    },
+    { "id": "patologicos", "titulo": "Patológicos", "tipo": "proceso" },
+    { "id": "cronicos", "titulo": "Crónicos", "tipo": "proceso" },
+    { "id": "medicacion", "titulo": "Medicación", "tipo": "proceso" },
+    {
+      "id": "compartir",
+      "titulo": "Compartir con mi médico",
+      "tipo": "proceso"
+    }
+  ]
+}

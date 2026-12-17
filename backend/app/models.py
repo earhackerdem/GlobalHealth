@@ -14,7 +14,7 @@ from pydantic import (
 from sqlalchemy import Column
 from sqlmodel import Field, Relationship, SQLModel
 
-from app.core.encrypted import EncryptedBytes, EncryptedString
+from app.core.encrypted import EncryptedBool, EncryptedBytes, EncryptedString
 
 
 def get_datetime_utc() -> datetime:
@@ -203,6 +203,10 @@ class HealthRecordMedicine(SQLModel, table=True):
     route: str | None = Field(
         default=None, sa_column=Column(EncryptedString(), nullable=True)
     )
+    # Set by the patient (D26): shown as "sensible" and can be left out of a share.
+    sensitive: bool = Field(
+        default=False, sa_column=Column(EncryptedBool(), nullable=True)
+    )
     record: HealthRecord | None = Relationship(back_populates="medicines")
 
 
@@ -296,6 +300,7 @@ class HealthRecordMedicineCreate(SQLModel):
     dose: str | None = Field(default=None, max_length=255)
     frequency: str | None = Field(default=None, max_length=255)
     route: str | None = Field(default=None, max_length=255)
+    sensitive: bool = False
 
 
 # Properties to receive via API on creation, discriminated by record_type:
@@ -339,6 +344,7 @@ class HealthRecordMedicinePublic(SQLModel):
     dose: str | None
     frequency: str | None
     route: str | None
+    sensitive: bool = False
 
 
 class HealthRecordPublic(SQLModel):
@@ -1541,3 +1547,142 @@ class TokenPayload(SQLModel):
 class NewPassword(SQLModel):
     token: str
     new_password: str = Field(min_length=8, max_length=128)
+
+
+# --- Sharing the summary for a doctor (mock-en-la-app, FR-012/FR-014, D26) ---
+
+
+class ShareLink(SQLModel, table=True):
+    """One revocable link. ``snapshot`` is the summary as it was when the patient
+    shared it, already without what they left out; only the sha256 of the
+    token is stored."""
+
+    __tablename__ = "share_link"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    token_hash: str = Field(max_length=64, unique=True)
+    snapshot: str = Field(sa_column=Column(EncryptedString(), nullable=False))
+    created_at: datetime = Field(default_factory=get_datetime_utc)
+    revoked_at: datetime | None = Field(default=None)
+
+
+class ShareLinkAccess(SQLModel, table=True):
+    """Access log (NFR-003): one row per successful open of a link."""
+
+    __tablename__ = "share_link_access"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    link_id: uuid.UUID = Field(
+        foreign_key="share_link.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    resource: str = Field(max_length=32)
+    accessed_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class SummaryFamilyEntry(SQLModel):
+    condition: str
+    other_text: str | None
+    relatives: list[str]
+    note: str | None
+
+
+class SummaryPathologicalEntry(SQLModel):
+    section: Literal["past", "surgeries", "fractures", "transfusions"]
+    condition: str | None = None
+    other_text: str | None = None
+    hospitalized: YesNoUnknown | None = None
+    kind: str | None = None
+    name: str | None = None
+    what: str | None = None
+    reason: str | None = None
+    when: When | None = None
+    complications: str | None = None
+    anesthesia_reaction: YesNoUnknown | None = None
+    anesthesia_reaction_detail: str | None = None
+    implant: str | None = None
+    sequelae: str | None = None
+    reaction: YesNoUnknown | None = None
+    reaction_detail: str | None = None
+
+
+class SummaryChronicEntry(SQLModel):
+    condition: ChronicCondition | None
+    other_text: str | None
+    sensitive: bool
+    status: Literal["active", "resolved"] | None
+    since: When | None
+    treatment: str | None
+
+
+class SummaryMedicineEntry(SQLModel):
+    name: str
+    dose: str | None
+    frequency: str | None
+    prescribed_on: date
+    sensitive: bool
+
+
+class SummarySnapshot(SQLModel):
+    """Exactly what the `/resumen` screen shows, nothing more."""
+
+    birth_date: date | None
+    sex: str | None
+    allergies: str | None
+    blood_type: BloodType | None
+    weight: float | None
+    height: float | None
+    sections_none: list[HistorySection]
+    family: list[SummaryFamilyEntry]
+    pathological: list[SummaryPathologicalEntry]
+    chronic: list[SummaryChronicEntry]
+    medicines: list[SummaryMedicineEntry]
+
+
+class StoredShare(SQLModel):
+    # As of the moment of sharing; links created before it existed have none.
+    patient_name: str | None = None
+    not_shared: int
+    summary: SummarySnapshot
+
+
+class ShareCreate(SQLModel):
+    format: Literal["link", "pdf"]
+    exclude: list[uuid.UUID] = Field(default=[], max_length=500)
+    # "Share it anyway", after a 409 listed the texts that name what was left out.
+    acknowledge_mentions: bool = False
+
+
+class ShareConflictDetail(SQLModel):
+    code: Literal["excluded_name_in_shared_text"]
+    texts: list[str]
+
+
+class ShareConflict(SQLModel):
+    detail: ShareConflictDetail
+
+
+class ShareCreated(SQLModel):
+    id: uuid.UUID
+    url: str
+
+
+class ShareLinkPublic(SQLModel):
+    id: uuid.UUID
+    created_at: datetime
+    revoked_at: datetime | None
+
+
+class ShareLinksPublic(SQLModel):
+    data: list[ShareLinkPublic]
+    count: int
+
+
+class SharedOpen(SQLModel):
+    token: str = Field(max_length=255)
+
+
+class SharedSummaryPublic(StoredShare):
+    created_at: datetime

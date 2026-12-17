@@ -12,6 +12,7 @@ violation surfaces as a 422 with a STRING detail in es-MX.
 
 import urllib.parse
 import uuid
+from collections import Counter
 from typing import Any, cast
 
 from fastapi import APIRouter, HTTPException, Response, UploadFile
@@ -20,6 +21,7 @@ from sqlmodel import col, delete, func, select
 
 from app import crud
 from app.api.deps import ConsentedUser, SessionDep
+from app.mentions import fold, mentions
 from app.models import (
     HealthRecord,
     HealthRecordAttachment,
@@ -76,6 +78,7 @@ def _build_medicines(
             dose=medicine.dose,
             frequency=medicine.frequency,
             route=medicine.route,
+            sensitive=medicine.sensitive,
         )
         for position, medicine in enumerate(medicines_in)
     ]
@@ -202,8 +205,29 @@ def update_health_record(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+    # An archived prescription leaves the summary: a link made before would
+    # keep showing it as current medication.
+    if (
+        record.record_type == "prescription"
+        and not record.archived
+        and update_dict.get("archived")
+    ):
+        crud.revoke_share_links(session=session, owner_id=current_user.id)
     record.sqlmodel_update(update_dict)
     if replacement is not None:
+        before = Counter(fold(medicine.name) for medicine in record.medicines)
+        if before - Counter(fold(medicine["name"]) for medicine in replacement):
+            crud.revoke_share_links(session=session, owner_id=current_user.id)
+        # `sensitive` omitted (the edit form does not send it) = what that
+        # medicine already was. An explicit value wins.
+        sensitive_names = {fold(m.name) for m in record.medicines if m.sensitive}
+        for medicine in replacement:
+            name = medicine["name"]
+            medicine.setdefault(
+                "sensitive",
+                mentions(name, sensitive_names)
+                or any(mentions(old, [name]) for old in sensitive_names),
+            )
         # delete-orphan on the relationship removes the previous rows.
         record.medicines = _build_medicines(
             [HealthRecordMedicineCreate(**medicine) for medicine in replacement]
@@ -235,6 +259,7 @@ def delete_health_record(
         crud.unlink_diagnosis(
             session=session, owner_id=current_user.id, diagnosis_id=record.id
         )
+    crud.revoke_share_links(session=session, owner_id=current_user.id)
     session.delete(record)
     session.commit()
     return Message(message="Registro eliminado")

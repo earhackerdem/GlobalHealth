@@ -29,7 +29,7 @@ O4 IA cita o calla · O5 el profesional devuelve sin transcripción · O6 detecc
 | FR-011 | paciente | mostrar el QR de un enlace para escaneo en consulta | M | O2 |
 | FR-012 | paciente | activar/desactivar cada enlace individualmente, con efecto inmediato | M | O3 |
 | FR-013 | paciente | generar un PDF de resumen del expediente para entrega directa | M | O2 |
-| FR-014 | paciente | elegir qué categorías del expediente expone cada enlace (p.ej. salud mental solo a psiquiatra) | M | O3 |
+| FR-014 | paciente | compartir todo por defecto y, como excepción, dejar datos fuera de un enlace concreto; el médico ve que hay datos no compartidos (D26) | M | O3 |
 | FR-015 | profesional | abrir un enlace activo y ver el resumen sin instalar nada ni registrarse | M | O2 |
 | FR-016 | profesional | enviar un diagnóstico o nota por el enlace, que queda en el expediente marcado como aportado por él | M | O5 |
 | FR-017 | profesional | enviar una petición de estudios o un anexo por el enlace | M | O5 |
@@ -124,8 +124,8 @@ Covers: FR-025 · Stories:
   citas/agenda, venta institucional, idiomas distintos de es-MX.
 - Q1 RESUELTA (Saúl Pérez, 2026-10-11): FR-018 es **Must** — ningún aporte externo entra al expediente sin
   aprobación del dueño.
-- Q2 RESUELTA (Saúl Pérez, 2026-10-11): FR-014 es **Must** — cada enlace expone solo las categorías que el
-  paciente eligió.
+- Q2 RESUELTA (Saúl Pérez, 2026-10-11): FR-014 es **Must** — el paciente controla qué expone cada enlace. Precisada
+  el 2026-12-17 (D26): por defecto se comparte todo y dejar algo fuera es la excepción.
 - Q3 Residencia de datos (NFR-006) — la decide el technical brief con costo sobre la mesa.
 
 ## 7. Technology notes for the technical brief (not decisions)

@@ -13,6 +13,8 @@ import layout from "./locales/es-MX/layout.json"
 import profile from "./locales/es-MX/profile.json"
 import records from "./locales/es-MX/records.json"
 import settings from "./locales/es-MX/settings.json"
+import shared from "./locales/es-MX/shared.json"
+import summary from "./locales/es-MX/summary.json"
 
 i18n.use(initReactI18next).init({
   lng: "es-MX",
@@ -29,6 +31,8 @@ i18n.use(initReactI18next).init({
       consent,
       records,
       profile,
+      summary,
+      shared,
     },
   },
   interpolation: {

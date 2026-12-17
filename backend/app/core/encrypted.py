@@ -103,6 +103,24 @@ class EncryptedString(TypeDecorator[str]):
         return _data_fernet().decrypt(str(value).encode()).decode()
 
 
+class EncryptedBool(TypeDecorator[bool]):
+    """Boolean stored encrypted at rest: a flag like "this medicine is
+    sensitive" is health data itself. NULL reads as False."""
+
+    impl = String
+    cache_ok = True
+
+    def process_bind_param(self, value: Any, dialect: Dialect) -> str | None:
+        if value is None:
+            return None
+        return _data_fernet().encrypt(b"1" if value else b"0").decode()
+
+    def process_result_value(self, value: Any, dialect: Dialect) -> bool:
+        if value is None:
+            return False
+        return _data_fernet().decrypt(str(value).encode()) == b"1"
+
+
 class EncryptedBytes(TypeDecorator[bytes]):
     """Binary column stored encrypted at rest (Fernet token bytes in bytea).
 

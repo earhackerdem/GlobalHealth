@@ -40,3 +40,14 @@ mock-feedback: ## Capa de revisión en un mock (feedback por sección, orden de 
 mock-aprobar: ## Registra la aprobación de un mock (la persona la pega en el chat): make mock-aprobar FILE=… APROBADO_POR="<nombre>"
 	@test -n "$(FILE)" || { echo "usage: make mock-aprobar FILE=product/prototipos/<slug>.html APROBADO_POR=\"<name>\""; exit 2; }
 	@python3 scripts/mock-feedback.py --aprobar "$(FILE)" --por "$(if $(filter command line,$(origin APROBADO_POR)),$$APROBADO_POR)"
+
+# --- Mock en la app (openspec/changes/mock-en-la-app): la pantalla real con la red simulada ---
+.PHONY: front-mock mock-aprobar-app build-check
+front-mock: ## App con la API simulada y feedback por sección (http://localhost:5174, también por la IP de la red); no necesita Docker
+	cd frontend && VITE_MOCK=1 bunx vite
+
+mock-aprobar-app: ## Registra la aprobación de una pantalla de la app (commit + screenshots): make mock-aprobar-app SLUG=resumen-medico APROBADO_POR="<nombre>"
+	@python3 scripts/mock-feedback.py --aprobar-app frontend/mock/revision$(if $(filter-out resumen-medico,$(SLUG)),-$(SLUG)).json --por "$(if $(filter command line,$(origin APROBADO_POR)),$$APROBADO_POR)"
+
+build-check: ## Build de producción en una carpeta temporal; falla si contiene MSW, fixtures del mock o la capa de revisión
+	@python3 scripts/build-check.py

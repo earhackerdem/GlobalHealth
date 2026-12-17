@@ -4,7 +4,15 @@
 # Palabras sueltas en español dentro de strings de código (producto es-MX,
 # NFR-012); los archivos que son prosa española completa van a extend-exclude.
 [default.extend-words]
+oficial = "oficial"
+problemas = "problemas"
+autor = "autor"
+medicacion = "medicacion"
+producto = "producto"
+variantes = "variantes"
+falso = "falso"
 mis = "mis"
+leve = "leve"
 variante = "variante"
 asume = "asume"
 Sesion = "Sesion"
