@@ -369,3 +369,22 @@ def test_link_expires_after_24_hours(
     if status == 404:
         unknown = client.post(f"{API}/shared/open", json={"token": "no-existe"})
         assert r.json() == unknown.json()
+
+
+def test_shared_summary_names_the_patient_as_of_sharing(
+    client: TestClient, patient: Headers
+) -> None:
+    def rename(name: str) -> None:
+        r = client.patch(f"{API}/users/me", headers=patient, json={"full_name": name})
+        assert r.status_code == 200, r.text
+
+    rename("Mariana Ficticia")
+    share = _share(client, patient)
+    rename("Otro Nombre")
+    assert _open(client, share)["patient_name"] == "Mariana Ficticia"
+
+
+def test_patient_without_a_name_shares_none(
+    client: TestClient, patient: Headers
+) -> None:
+    assert _open(client, _share(client, patient))["patient_name"] is None
