@@ -955,7 +955,7 @@ export class SummaryService {
      *
      * If something left out is named in text that is shared as is, no link is
      * created until the patient has seen those texts (409) and asks again with
-     * ``acknowledge_mentions``.
+     * ``acknowledged_texts``, the very texts it was shown.
      */
     public static createShare<ThrowOnError extends boolean = true>(options: Options<summaryCreateShareData, ThrowOnError>) {
         return (options.client ?? client).post<summaryCreateShareResponses, summaryCreateShareErrors, ThrowOnError>({

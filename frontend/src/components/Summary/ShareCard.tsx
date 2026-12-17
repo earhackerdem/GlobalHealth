@@ -52,13 +52,14 @@ export function ShareCard({
   const [issued, setIssued] = useState<string[]>([])
 
   const share = useMutation({
-    mutationFn: async (acknowledge: boolean) =>
+    // `acknowledged`: the texts the patient saw in a warning and accepted.
+    mutationFn: async (acknowledged: string[]) =>
       (
         await SummaryService.createShare({
           body: {
             format,
             exclude: [...excluded],
-            acknowledge_mentions: acknowledge,
+            acknowledged_texts: acknowledged,
           },
         })
       ).data,
@@ -134,7 +135,7 @@ export function ShareCard({
           type="button"
           className="w-full"
           loading={share.isPending}
-          onClick={() => share.mutate(false)}
+          onClick={() => share.mutate([])}
         >
           {t("share.submit")}
         </LoadingButton>
@@ -163,7 +164,7 @@ export function ShareCard({
               type="button"
               variant="outline"
               className="w-full"
-              onClick={() => share.mutate(true)}
+              onClick={() => share.mutate(warning ?? [])}
             >
               {t("share.warning.confirm")}
             </Button>

@@ -21,14 +21,15 @@ export const handlers = [
   http.get(api("/health-records/"), () => HttpResponse.json(f.healthRecords)),
   http.get(api("/items/"), () => HttpResponse.json({ data: [], count: 0 })),
   http.post(api("/summary/share"), async ({ request }) => {
-    const { format, exclude, acknowledge_mentions } =
-      (await request.json()) as {
-        format: "link" | "pdf"
-        exclude: string[]
-        acknowledge_mentions?: boolean
-      }
+    const { format, exclude, acknowledged_texts } = (await request.json()) as {
+      format: "link" | "pdf"
+      exclude: string[]
+      acknowledged_texts?: string[]
+    }
     await new Promise((resolve) => setTimeout(resolve, 600))
-    const texts = acknowledge_mentions ? [] : mentionedTexts(exclude)
+    const texts = mentionedTexts(exclude).filter(
+      (text) => !acknowledged_texts?.includes(text),
+    )
     if (format === "link" && texts.length > 0)
       return HttpResponse.json(
         { detail: { code: "excluded_name_in_shared_text", texts } },

@@ -60,3 +60,14 @@ Deuda declarada (bajos, sin aplicar):
 - Una crónica del catálogo no sensible con la misma condición que la excluida se comparte sin aviso.
 - `acknowledge_mentions` es un booleano: no queda atado a los textos que el paciente vio.
 - Crear un enlace y borrar un dato no se serializan: en esa ventana puede nacer un enlace con el dato borrado.
+
+## Deuda cerrada (2026-12-17, rama `fix/deuda-review-compartir`)
+- Una crónica del catálogo con la misma condición que la excluida: su nombre entra al aviso (`_shown_texts`).
+- `acknowledge_mentions` (booleano) pasa a `acknowledged_texts`: confirmar cubre solo los textos que el paciente vio; si
+  aparece otro, vuelve a avisar. El booleano viejo ya no salta el aviso.
+- Crear un enlace y borrar datos toman el mismo lock de la fila del usuario (`crud.lock_share_links`), así que el snapshot
+  nunca contiene lo que un borrado en curso quita.
+- Un enlace revocado o vencido no conserva snapshot (columna `NULL`, migración `b3d7f1a94c62`): se borra al revocar, al
+  borrar datos, al abrir uno vencido y al crear cualquier enlace. Sin tarea programada: un vencido de alguien que nunca
+  vuelve conserva su snapshot hasta que otro enlace, de quien sea, dispare la limpieza. Queda como deuda menor.
+- `uv run pytest -q`: 751 passed, 1 failed (solo `test_db_guard.py`, que exige `.env`); e2e `summary.spec.ts`: 25 passed.
