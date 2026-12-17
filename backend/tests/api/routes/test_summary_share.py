@@ -388,3 +388,433 @@ def test_patient_without_a_name_shares_none(
     client: TestClient, patient: Headers
 ) -> None:
     assert _open(client, _share(client, patient))["patient_name"] is None
+
+
+# --- Review of PR #53: safety data, mentions, warning, revocation ------------
+
+
+def _entry(client: TestClient, headers: Headers, section: str, **fields: Any) -> str:
+    r = client.post(
+        f"{API}/profile/history", headers=headers, json={"section": section, **fields}
+    )
+    assert r.status_code == 201, r.text
+    return str(r.json()["id"])
+
+
+def _family(client: TestClient, headers: Headers, **fields: Any) -> str:
+    r = client.post(
+        f"{API}/profile/family-history",
+        headers=headers,
+        json={"relatives": ["mother"], **fields},
+    )
+    assert r.status_code == 201, r.text
+    return str(r.json()["id"])
+
+
+def _exclude_sertraline(client: TestClient, headers: Headers) -> str:
+    return str(_prescription(client, headers, SERTRALINE)["medicines"][0]["id"])
+
+
+def test_safety_data_is_shared(client: TestClient, patient: Headers) -> None:
+    _entry(
+        client,
+        patient,
+        "surgeries",
+        kind="surgery",
+        name="Colecistectomía",
+        reason="Cálculos en la vesícula",
+        complications="Sangrado",
+        anesthesia_reaction="yes",
+        anesthesia_reaction_detail="Broncoespasmo",
+        implant="Clips de titanio",
+    )
+    _entry(
+        client,
+        patient,
+        "fractures",
+        what="Fémur",
+        implant="Clavo intramedular",
+        sequelae="Cojera leve",
+    )
+    _entry(client, patient, "transfusions", reaction="yes", reaction_detail="Urticaria")
+    pathological = {
+        e["section"]: e
+        for e in _open(client, _share(client, patient))["summary"]["pathological"]
+    }
+    surgery = pathological["surgeries"]
+    assert surgery["reason"] == "Cálculos en la vesícula"
+    assert surgery["complications"] == "Sangrado"
+    assert surgery["anesthesia_reaction"] == "yes"
+    assert surgery["anesthesia_reaction_detail"] == "Broncoespasmo"
+    assert surgery["implant"] == "Clips de titanio"
+    assert pathological["fractures"]["implant"] == "Clavo intramedular"
+    assert pathological["fractures"]["sequelae"] == "Cojera leve"
+    assert pathological["transfusions"]["reaction"] == "yes"
+    assert pathological["transfusions"]["reaction_detail"] == "Urticaria"
+
+
+def test_sequelae_of_a_past_illness_stay_out(
+    client: TestClient, patient: Headers
+) -> None:
+    """The summary shows the sequelae of a fracture only."""
+    _entry(client, patient, "past", condition="dengue", sequelae="secuela privada")
+    assert "secuela privada" not in json.dumps(_open(client, _share(client, patient)))
+
+
+@pytest.mark.parametrize(
+    ("condition", "mention"),
+    [
+        ("depression", "Internamiento por depresión"),
+        ("depression", "cuadro depresivo"),
+        ("anxiety", "Crisis de ANSIEDAD"),
+        ("bipolar_disorder", "control de bipolaridad"),
+        ("bipolar_disorder", "episodio bipolar"),
+        ("bipolar_disorder", "Trastorno bipolar"),
+        ("substance_use", "desintoxicación por alcoholismo"),
+        ("substance_use", "Consumo de alcohol u otras sustancias"),
+        ("epilepsy", "crisis por epilepsia"),
+    ],
+)
+def test_excluded_catalog_condition_hides_its_name(
+    client: TestClient, patient: Headers, condition: str, mention: str
+) -> None:
+    excluded = _chronic(client, patient, condition=condition, sensitive=True)
+    _chronic(client, patient, condition="asthma", treatment=mention)
+    _entry(client, patient, "surgeries", name="Hospitalización", reason=mention)
+    _family(client, patient, condition="other", other_text="Migraña", note=mention)
+    summary = _open(client, _share(client, patient, excluded))["summary"]
+    assert [c["treatment"] for c in summary["chronic"]] == [None]
+    assert summary["pathological"][0]["reason"] is None
+    assert summary["family"][0]["note"] is None
+
+
+@pytest.mark.parametrize(
+    "other_name",
+    [
+        "Sertralina 100 mg",
+        "Sertralina (Altruline)",
+        "SERTRALÍNA genérica",
+        "sertralina100",
+    ],
+)
+def test_excluding_a_medicine_hides_longer_names_of_it(
+    client: TestClient, patient: Headers, other_name: str
+) -> None:
+    excluded = _exclude_sertraline(client, patient)
+    _prescription(client, patient, {"name": other_name}, LEVOTHYROXINE)
+    opened = _open(client, _share(client, patient, excluded))
+    assert [m["name"] for m in opened["summary"]["medicines"]] == ["Levotiroxina"]
+    assert opened["not_shared"] == 1
+
+
+def test_a_name_inside_another_word_is_another_medicine(
+    client: TestClient, patient: Headers
+) -> None:
+    record = _prescription(
+        client,
+        patient,
+        {"name": "Litio", "sensitive": True},
+        {"name": "Carbolitio"},
+    )
+    opened = _open(client, _share(client, patient, record["medicines"][0]["id"]))
+    assert [m["name"] for m in opened["summary"]["medicines"]] == ["Carbolitio"]
+
+
+@pytest.mark.parametrize(
+    ("treatment", "kept"),
+    [
+        ("Inhalador según protocolo", True),
+        ("Autocuidado", True),
+        ("Terapia para el TOC.", False),
+        ("(toc) en remisión", False),
+    ],
+)
+def test_mentions_match_whole_words(
+    client: TestClient, patient: Headers, treatment: str, kept: bool
+) -> None:
+    excluded = _chronic(
+        client, patient, condition="other", other_text="TOC", sensitive=True
+    )
+    _chronic(client, patient, condition="asthma", treatment=treatment)
+    summary = _open(client, _share(client, patient, excluded))["summary"]
+    assert summary["chronic"][0]["treatment"] == (treatment if kept else None)
+
+
+NAMED = "Ajuste por sertralina"
+
+
+def _history_with(section: str, **fields: Any) -> Any:
+    def create(client: TestClient, headers: Headers) -> None:
+        _entry(client, headers, section, **fields)
+
+    return create
+
+
+def _family_with(client: TestClient, headers: Headers) -> None:
+    _family(client, headers, condition="other", other_text=NAMED)
+
+
+def _medicine_with(field: str) -> Any:
+    def create(client: TestClient, headers: Headers) -> None:
+        _prescription(client, headers, {"name": "Levotiroxina", field: NAMED})
+
+    return create
+
+
+SHOWN_FIELDS = [
+    pytest.param(_history_with("surgeries", name=NAMED), id="surgery-name"),
+    pytest.param(
+        _history_with("surgeries", name="Apendicectomía", complications=NAMED),
+        id="surgery-complications",
+    ),
+    pytest.param(
+        _history_with(
+            "surgeries",
+            name="Apendicectomía",
+            anesthesia_reaction="yes",
+            anesthesia_reaction_detail=NAMED,
+        ),
+        id="anesthesia-detail",
+    ),
+    pytest.param(
+        _history_with("surgeries", name="Apendicectomía", implant=NAMED),
+        id="surgery-implant",
+    ),
+    pytest.param(_history_with("fractures", what=NAMED), id="fracture-what"),
+    pytest.param(
+        _history_with("fractures", what="Fémur", implant=NAMED), id="fracture-implant"
+    ),
+    pytest.param(
+        _history_with("fractures", what="Fémur", sequelae=NAMED),
+        id="fracture-sequelae",
+    ),
+    pytest.param(
+        _history_with("transfusions", reaction="yes", reaction_detail=NAMED),
+        id="transfusion-reaction",
+    ),
+    pytest.param(
+        _history_with("past", condition="other", other_text=NAMED), id="past-other"
+    ),
+    pytest.param(
+        _history_with("chronic", condition="other", other_text=NAMED),
+        id="chronic-other",
+    ),
+    pytest.param(_family_with, id="family-other"),
+    pytest.param(_medicine_with("dose"), id="medicine-dose"),
+    pytest.param(_medicine_with("frequency"), id="medicine-frequency"),
+]
+
+
+@pytest.mark.parametrize("create", SHOWN_FIELDS)
+def test_left_out_name_in_a_shown_field_warns_and_creates_nothing(
+    client: TestClient, patient: Headers, create: Any
+) -> None:
+    excluded = _exclude_sertraline(client, patient)
+    create(client, patient)
+    body = {"format": "link", "exclude": [excluded]}
+    r = client.post(f"{API}/summary/share", headers=patient, json=body)
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"] == {
+        "code": "excluded_name_in_shared_text",
+        "texts": [NAMED],
+    }
+    assert client.get(f"{API}/summary/shares", headers=patient).json()["count"] == 0
+
+    r = client.post(
+        f"{API}/summary/share",
+        headers=patient,
+        json={**body, "acknowledge_mentions": True},
+    )
+    assert r.status_code == 201, r.text
+    opened = _open(client, r.json())
+    assert NAMED in json.dumps(opened["summary"])
+
+
+@pytest.mark.parametrize("create", SHOWN_FIELDS)
+def test_no_warning_when_nothing_is_left_out(
+    client: TestClient, patient: Headers, create: Any
+) -> None:
+    _exclude_sertraline(client, patient)
+    create(client, patient)
+    _share(client, patient)
+
+
+def test_blanked_narrative_does_not_warn(client: TestClient, patient: Headers) -> None:
+    excluded = _exclude_sertraline(client, patient)
+    _chronic(client, patient, condition="asthma", treatment=NAMED)
+    _entry(client, patient, "transfusions", reason=NAMED)
+    summary = _open(client, _share(client, patient, excluded))["summary"]
+    assert "sertralina" not in json.dumps(summary).lower()
+
+
+def test_patch_without_the_flag_keeps_a_medicine_sensitive(
+    client: TestClient, patient: Headers
+) -> None:
+    record = _prescription(client, patient, SERTRALINE, LEVOTHYROXINE)
+    r = client.patch(
+        f"{API}/health-records/{record['id']}",
+        headers=patient,
+        json={
+            "medicines": [
+                {"name": "SERTRALÍNA", "dose": "100 mg", "frequency": None},
+                {"name": "Levotiroxina", "dose": "75 mcg"},
+                {"name": "Paracetamol"},
+            ]
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert [m["sensitive"] for m in r.json()["medicines"]] == [True, False, False]
+
+
+def test_patch_with_the_flag_wins(client: TestClient, patient: Headers) -> None:
+    record = _prescription(client, patient, SERTRALINE, LEVOTHYROXINE)
+    r = client.patch(
+        f"{API}/health-records/{record['id']}",
+        headers=patient,
+        json={
+            "medicines": [
+                {"name": "Sertralina", "sensitive": False},
+                {"name": "Levotiroxina", "sensitive": True},
+            ]
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert [m["sensitive"] for m in r.json()["medicines"]] == [False, True]
+
+
+def _delete_record(client: TestClient, headers: Headers) -> None:
+    record = _prescription(client, headers, LEVOTHYROXINE)
+    share = _share(client, headers)
+    r = client.delete(f"{API}/health-records/{record['id']}", headers=headers)
+    assert r.status_code == 200, r.text
+    _assert_off(client, share)
+
+
+def _delete_diagnosis(client: TestClient, headers: Headers) -> None:
+    r = client.post(
+        f"{API}/health-records/",
+        headers=headers,
+        json={
+            "record_type": "diagnosis",
+            "title": "Gastritis",
+            "occurred_on": "2026-03-10",
+        },
+    )
+    assert r.status_code == 201, r.text
+    share = _share(client, headers)
+    d = client.delete(f"{API}/health-records/{r.json()['id']}", headers=headers)
+    assert d.status_code == 200, d.text
+    _assert_off(client, share)
+
+
+def _delete_history_entry(client: TestClient, headers: Headers) -> None:
+    entry = _chronic(client, headers, condition="asthma")
+    share = _share(client, headers)
+    r = client.delete(f"{API}/profile/history/{entry}", headers=headers)
+    assert r.status_code == 200, r.text
+    _assert_off(client, share)
+
+
+def _delete_family_entry(client: TestClient, headers: Headers) -> None:
+    entry = _family(client, headers, condition="diabetes")
+    share = _share(client, headers)
+    r = client.delete(f"{API}/profile/family-history/{entry}", headers=headers)
+    assert r.status_code == 200, r.text
+    _assert_off(client, share)
+
+
+def _patch_removing_a_medicine(client: TestClient, headers: Headers) -> None:
+    record = _prescription(client, headers, SERTRALINE, LEVOTHYROXINE)
+    share = _share(client, headers)
+    r = client.patch(
+        f"{API}/health-records/{record['id']}",
+        headers=headers,
+        json={"medicines": [LEVOTHYROXINE]},
+    )
+    assert r.status_code == 200, r.text
+    _assert_off(client, share)
+
+
+def _assert_off(client: TestClient, share: dict[str, Any]) -> None:
+    r = client.post(f"{API}/shared/open", json={"token": _token(share)})
+    assert r.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        _delete_record,
+        _delete_diagnosis,
+        _delete_history_entry,
+        _delete_family_entry,
+        _patch_removing_a_medicine,
+    ],
+)
+def test_deleting_shared_data_turns_off_active_links(
+    client: TestClient, db: Session, patient: Headers, scenario: Any
+) -> None:
+    other = _new_user(client, db)
+    foreign = _share(client, other)
+    earlier = _share(client, patient)
+    scenario(client, patient)
+    _assert_off(client, earlier)
+    links = client.get(f"{API}/summary/shares", headers=patient).json()["data"]
+    assert all(link["revoked_at"] for link in links)
+    _open(client, foreign)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"notes": "otra nota"},
+        {"archived": True},
+        {"medicines": [SERTRALINE, {"name": "Levotiroxina", "dose": "100 mcg"}]},
+        {"medicines": [SERTRALINE, LEVOTHYROXINE, {"name": "Paracetamol"}]},
+    ],
+)
+def test_editing_without_removing_keeps_links(
+    client: TestClient, patient: Headers, change: dict[str, Any]
+) -> None:
+    record = _prescription(client, patient, SERTRALINE, LEVOTHYROXINE)
+    share = _share(client, patient)
+    r = client.patch(
+        f"{API}/health-records/{record['id']}", headers=patient, json=change
+    )
+    assert r.status_code == 200, r.text
+    _open(client, share)
+
+
+def test_owner_revokes_without_current_consent(
+    client: TestClient, db: Session, patient: Headers
+) -> None:
+    share = _share(client, patient)
+    db.execute(
+        text(
+            "UPDATE consent_grant SET version = 'superseded' WHERE user_id = "
+            "(SELECT user_id FROM share_link WHERE id = :id)"
+        ),
+        {"id": share["id"]},
+    )
+    db.commit()
+    assert client.get(f"{API}/summary/shares", headers=patient).status_code == 403
+    r = client.delete(f"{API}/summary/shares/{share['id']}", headers=patient)
+    assert r.status_code == 200, r.text
+    _assert_off(client, share)
+
+
+def test_link_of_an_inactive_owner_is_not_available(
+    client: TestClient, db: Session, patient: Headers
+) -> None:
+    share = _share(client, patient)
+    db.execute(
+        text(
+            'UPDATE "user" SET is_active = false WHERE id = '
+            "(SELECT user_id FROM share_link WHERE id = :id)"
+        ),
+        {"id": share["id"]},
+    )
+    db.commit()
+    r = client.post(f"{API}/shared/open", json={"token": _token(share)})
+    unknown = client.post(f"{API}/shared/open", json={"token": "no-existe"})
+    assert r.status_code == unknown.status_code == 404
+    assert r.json() == unknown.json()
