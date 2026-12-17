@@ -3,7 +3,8 @@
 
 Reads NAME, ROLE and PROFILE from .claude/profile.env in the main worktree (local file, ignored by
 git; created by `make profile`). No email on purpose: the agent does not need it and a versioned
-roster would expose the team's. WARNS, never blocks: without a profile it asks to attribute neutrally.
+roster would expose the team's. With harness.json → track it adds the lane's line (what it relaxes, the MVP gate, a ledger
+mismatch: .claude/hooks/_track.py). WARNS, never blocks: without a profile it asks to attribute neutrally.
 Exits 0 on any error.
 """
 import json
@@ -31,7 +32,9 @@ def main():
             rule = ("   Supervised profile: no code edits without an APPROVED plan.md; pushes to protected branches, "
                     "force and merge are blocked. Delivery ends at the PR.\n")
         text = (
-            f"👤 You work with {name} ({role}) · PROFILE={profile} (.claude/profile.env).\n"
+            f"👤 You work with {name} ({role}) · PROFILE={profile} "
+            + ("(forced by HARNESS_PROFILE).\n" if os.environ.get("HARNESS_PROFILE", "").strip().lower() == profile
+               else "(.claude/profile.env).\n")
             + rule
             + f"- In the journal, decisions and PRs attribute by name and role (\"{name} asked…\"), never \"the user\"."
         )
@@ -42,6 +45,13 @@ def main():
             "- Without a profile the hooks assume PROFILE=supervised (the safe mode).\n"
             "- Until you know, attribute neutrally (\"it was requested\", \"the person in this session\")."
         )
+    try:  # the project's lane (harness.json → track, C-21): what it relaxes is said at every start, never left to memory
+        from _track import banner, top
+        lane = banner(top(cwd))
+    except Exception:
+        lane = ""
+    if lane:
+        text += "\n" + lane
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}},
                      ensure_ascii=False))
     return 0

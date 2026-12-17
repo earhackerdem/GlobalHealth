@@ -19,7 +19,7 @@ operations:
       - "Re-run the red and the green yourself before each commit; the numbers (run, failures, errors, skipped) go to evidence.md in the change folder"
       - "Never edit tests to make them pass; a wrong test goes back to the tester with the failing assertion and gets its own test commit"
       - "Write files with Edit/Write only (never shell redirection or heredocs) so the harness hooks see every edit"
-      - "Close with evidence.md, validation.md (non-technical) and a journal entry in memory/journal/; do not push unless asked"
+      - "Close with evidence.md, validation.md (non-technical; ## Setup and per criterion the agent's cases table, every case run by the agent first, make validation-check ready; docs/validation.md) and a journal entry in memory/journal/; do not push unless asked"
   archive:
     guidance:
-      - "Archive as the last commit of the change's own PR (end of /epe-5-apply, after green and a clean exploratory pass), so one merge carries code, specs and docs; then a changelog.d/ fragment (never render CHANGELOG.md in a change PR), refresh docs that asserted the previous state, close inbox entries (status: done), point .epe/active at the archived folder. Only a change merged before archiving gets its own archive PR"
+      - "Archive as the last commit of the change's own PR (end of /epe-5-apply, after green and make validation-check ready), so one merge carries code, specs and docs; then a changelog.d/ fragment (never render CHANGELOG.md in a change PR), refresh docs that asserted the previous state, close inbox entries (status: done), point .epe/active at the archived folder. Only a change merged before archiving gets its own archive PR"

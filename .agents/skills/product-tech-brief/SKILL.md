@@ -32,6 +32,15 @@ use?** This skill asks it first and refuses to continue without the answer.
    with: what it buys, what it costs, maturity and hiring pool, hosting fit, and the NFRs it meets or risks. Recommend
    one, bias to boring technology, say the second-best. Every factual claim about a technology is **[VERIFIED]** with a
    dated source or marked **[OPINION]**; no "X is faster" from memory.
+   - **Innovation tokens** (Dan McKinley, «Choose Boring Technology», 2015: «every company gets about three innovation
+     tokens»): count, per candidate, the choices the team has not run in production before; at most three, and each one
+     names the problem only it solves. Before spending one, ask the talk's question: «how would we solve the problem at
+     hand without adding anything new?»
+   - **Versions checked at a dated source**: each named technology with its current stable or LTS version, read on its
+     official site or repo with the date, never from memory (BMAD's architect: «Verify any named technology's current
+     version and fit on the web before binding it»). Sources: docs/tracks.md.
+   - In the mvp lane (`/track`) the same bias applies: the switch to quality keeps the code, so the MVP's stack is the
+     one the quality lane inherits.
 3. **NFR budget**: take every NFR-### (or write them from the brief) and make them measurable: stimulus → response →
    measure, with the test that will prove each one (load test, pen test checklist, lighthouse score, backup restore
    drill, uptime SLO). Unknown numbers stay `NEEDS CLARIFICATION` with the question and a default. Categories: ISO 25010

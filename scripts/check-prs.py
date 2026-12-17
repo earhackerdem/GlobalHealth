@@ -14,14 +14,33 @@ wrote contradictory statements in the same file on the same day; a person caught
 NEVER blocks: it needs network and an authenticated `gh`, and a gate that depends on the network teaches people
 to skip it. Without `gh`, network or permissions, it warns and exits 0.
 
+Under `harness.json → branch_flow` (C-20) each PR is one of four kinds: a promotion (dev → staging, staging → main), a
+back-merge (main → staging or dev), a hotfix (`hotfix/*`, which goes to main) or a change (which goes to dev). A change on
+staging or main, or a hotfix anywhere but main, skips the flow (✗); a promotion whose head moved past the `Tested SHA:` its
+body records ships what nobody tested (⚠); «behind» is measured against each PR's base; and the drift between stages
+(`make flow`) is listed.
+
 Usage:  python3 scripts/check-prs.py   ·   make check-prs
 """
 import json
+import os
+import re
 import subprocess
 import sys
 from collections import defaultdict
 
 PRINCIPAL = "main"
+TESTED = re.compile(r"Tested SHA:\s*([0-9a-f]{7,40})")
+
+
+def stages():
+    """harness.json → branch_flow when valid; None otherwise (today's checks against main)."""
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".claude", "hooks"))
+        import _config
+        return _config.flow(_config.load(os.getcwd()))
+    except Exception:
+        return None
 
 
 def sh(*args, **kw):
@@ -30,7 +49,7 @@ def sh(*args, **kw):
 
 def prs_abiertos():
     r = sh("gh", "pr", "list", "--state", "open", "--limit", "50",
-           "--json", "number,title,baseRefName,headRefName,files")
+           "--json", "number,title,baseRefName,headRefName,headRefOid,body,files")
     if r.returncode != 0:
         return None, (r.stderr or "").strip().splitlines()[-1:] or ["gh failed"]
     try:
@@ -43,15 +62,75 @@ def rama_remota_existe(rama):
     return sh("git", "show-ref", "--verify", "--quiet", f"refs/remotes/origin/{rama}").returncode == 0
 
 
-def commits_por_detras(rama):
-    """How many commits of origin/main are missing from origin/<branch>. None if unknown."""
-    r = sh("git", "rev-list", "--count", f"origin/{rama}..origin/{PRINCIPAL}")
+def commits_por_detras(rama, base=PRINCIPAL):
+    """How many commits of origin/<base> (main by default) are missing from origin/<branch>. None if unknown."""
+    r = sh("git", "rev-list", "--count", f"origin/{rama}..origin/{base}")
     if r.returncode != 0:
         return None
     try:
         return int(r.stdout.strip())
     except ValueError:
         return None
+
+
+def flow_checks(prs, st, graves, avisos, notas):
+    """The four PR kinds under branch_flow (C-20): where each one must point, whether a promotion still ships the SHA
+    it tested, «behind» against its own base, and the drift between stages (`make flow`)."""
+    dev, staging, main = st["dev"], st["staging"], st["main"]
+    promotions, backmerges = {(dev, staging), (staging, main)}, {(main, staging), (main, dev), (staging, dev)}
+    for pr in prs:
+        n, base, head = pr["number"], pr["baseRefName"], pr["headRefName"]
+        titulo = (pr.get("title") or "")[:60]
+        if head.startswith("backmerge/") and base in (staging, dev):
+            head_kind = (main, base)  # `make backmerge` opens it from its own branch at main's SHA
+        else:
+            head_kind = (head, base)
+        flujo = head_kind in promotions or head_kind in backmerges
+        if (head, base) == (dev, main):
+            graves.append(f"#{n} promotes {dev} straight to {main}, skipping {staging}: what lands was never accepted "
+                          f"there.\n       → fix it with:  gh pr edit {n} --base {staging}  (then make promote TO=main)")
+        elif (head, base) in promotions:
+            m, oid = TESTED.search(pr.get("body") or ""), pr.get("headRefOid") or ""
+            to = "staging" if base == staging else "main"
+            if not m:
+                avisos.append(f"#{n} promotion {head} → {base} has no Tested SHA line: nobody can tell what was tested. "
+                              f"Close it and run make promote TO={to}. — {titulo}")
+            elif oid and not oid.startswith(m.group(1)):
+                avisos.append(f"#{n} promotion {head} → {base}: its head moved past the tested SHA (tested {m.group(1)[:7]}, "
+                              f"head {oid[:7]}): what would merge is not what was tested. Close it and run make promote "
+                              f"TO={to} again. — {titulo}")
+            else:
+                notas.append(f"#{n} promotion {head} → {base}, head = tested SHA {m.group(1)[:7]}: merge it with a merge "
+                             f"commit. — {titulo}")
+        elif head_kind in backmerges:
+            what = "drift fix" if head_kind == (staging, dev) else "back-merge"
+            notas.append(f"#{n} {what} {head} → {base}: merge it with a merge commit. — {titulo}")
+            continue  # «behind» is the point of a back-merge: dev is ahead of main by its unpromoted work
+        elif head.startswith("hotfix/"):
+            if base != main:
+                graves.append(f"#{n} is a hotfix on `{base}`: a hotfix starts from {main} and goes to {main} "
+                              f"(then make backmerge).\n       → fix it with:  gh pr edit {n} --base {main}")
+        elif base in (staging, main):
+            graves.append(f"#{n} is a change PR on `{base}`, which skips the flow: changes go to `{dev}` and reach "
+                          f"{base} by promotion (make promote).\n       → fix it with:  gh pr edit {n} --base {dev}")
+        elif base != dev:
+            if not rama_remota_existe(base):
+                graves.append(f"#{n} targets `{base}`, which NO LONGER EXISTS on the remote.\n"
+                              f"       → fix it with:  gh pr edit {n} --base {dev}")
+            elif sh("git", "merge-base", "--is-ancestor", f"origin/{base}", f"origin/{dev}").returncode == 0:
+                graves.append(f"#{n} is stacked on `{base}`, which is already MERGED into {dev}.\n"
+                              f"       → fix it with:  gh pr edit {n} --base {dev}")
+            else:
+                avisos.append(f"#{n} is stacked on `{base}` (not merged yet). When you merge the base, DELETE it so this "
+                              f"one re-targets itself. — {titulo}")
+        if rama_remota_existe(head) and rama_remota_existe(base):
+            args = ["git", "rev-list", "--count"] + (["--no-merges"] if flujo else []) + [f"origin/{head}..origin/{base}"]
+            r = sh(*args)
+            detras = int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else 0
+            if detras:
+                avisos.append(f"#{n} is {detras} commit(s) behind {base}: what you see is not what gets merged. — {titulo}")
+    r = sh(sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "branch-flow.py"), "status")
+    avisos.extend(line.strip().lstrip("✗ ").strip() for line in (r.stdout or "").splitlines() if "drift:" in line)
 
 
 def main():
@@ -77,11 +156,17 @@ def main():
 
     avisos = []
     graves = []
+    notas = []
+    flujo = stages()
+    if flujo:
+        flow_checks(prs, flujo, graves, avisos, notas)
 
     for pr in prs:
         n, base, head = pr["number"], pr["baseRefName"], pr["headRefName"]
         titulo = (pr.get("title") or "")[:60]
 
+        if flujo:
+            continue  # flow_checks covered kind, base and «behind»; the collisions below still apply
         if base != PRINCIPAL:
             # Stacked. Stacking is not the problem: a dead base is.
             if not rama_remota_existe(base):
@@ -113,7 +198,10 @@ def main():
 
     # Collisions: two open PRs touching the same file.
     por_archivo = defaultdict(list)
+    etapas = {flujo["dev"], flujo["staging"], flujo["main"]} if flujo else set()
     for pr in prs:
+        if pr["headRefName"] in etapas or pr["headRefName"].startswith("backmerge/") and etapas:
+            continue  # a promotion or back-merge carries the changes' files by design: not a collision between sessions
         for f in pr.get("files") or []:
             ruta = f.get("path") if isinstance(f, dict) else f
             if ruta:
@@ -126,6 +214,8 @@ def main():
         print(f"  ✗ {g}")
     for a in avisos:
         print(f"  ⚠ {a}")
+    for a in notas:
+        print(f"  · {a}")
     if colisiones:
         print("\n  ⚠ Files touched by MORE THAN ONE open PR (possible collision between sessions):")
         for ruta, nums in sorted(colisiones.items()):

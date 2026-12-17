@@ -31,7 +31,9 @@ reads git, so it catches what the shell wrote; an entry already broken on the ba
 `"lint": false` in `harness.json` turns off the check after each edit too; the one at the close stays.
 
 `CHANGELOG.md` is rendered on the main branch or in a release PR, never inside a change PR: two change PRs that both
-render it would conflict again.
+render it would conflict again. Under `harness.json → branch_flow` main and staging take no commits of their own: render
+it in one PR to dev right before `make promote TO=main`, whose body already carries the new fragments as release notes
+(docs/branch-flow.md).
 
 ## Coming from the single files
 Projects created before 0.4.0 have `memory/inbox.md`, `closed.md`, `decisions.md`, `research.md`,
@@ -54,5 +56,9 @@ your own journal entry; a decision or a fact of its own if something changed.
 `/epe-memory` starts by deleting and correcting what has expired (`make memory-check` gives mechanical leads), then
 writes what's new. A memory session that only adds, degrades: 3 of 13 private memories lied at origin and were
 injected on every startup. The `PreCompact` hook leaves a breadcrumb per compaction; compacting doesn't delete the
-transcript. The private memory is optional: if everything it holds is already in `memory/`, deleting it loses nothing;
+transcript. At startup, `memory-compaction.py notify` also counts the compactions of the *current* session (by `session_id`,
+swept or not) and, from `LONG_SESSION_COMPACTIONS` (3), asks the agent to tell the person `/epe-memory` and then `/clear` at the
+end of the step in progress: the state lives in the repo, and a long session that keeps compacting is the costliest thing on the
+machine (`memory/research/models-and-cost.md`). Without a `session_id`, or without rows of that session (the rows come from the `PreCompact` hook, which Cursor's wiring here
+does not have), the line does not appear. The private memory is optional: if everything it holds is already in `memory/`, deleting it loses nothing;
 check file by file before doing so.

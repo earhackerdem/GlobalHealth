@@ -24,4 +24,4 @@ Date: YYYY-MM-DD · Author: <name (role)> · Status: draft | agreed
 1. <question> — options A (recommended) / B — why it matters
 
 ## Next step
-PRD needed? <yes, because more than one person must agree or more than one epic must not diverge · no, go to the technical brief or the first story>
+PRD needed? <yes, because the project has a lane (harness.json → track), or more than one person must agree, or more than one epic must not diverge · no, go to the technical brief or the first story>

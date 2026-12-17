@@ -17,7 +17,10 @@ DoD → finders (parallel, one lens each) → merge+dedupe → validators (paral
 - Locate the change and read `story.md`, `plan.md`, `evidence.md`.
 - Load every skill listed in `harness.json → phase_skills.review`: the project's domain lenses (house style guide,
   security checklist, platform constraints) travel literally in the finders' briefs, next to the closed index.
-- **Walk the /epe-3-execute DoD**: one row per criterion in evidence? truly green with numbers? validation.md?
+- **Walk the /epe-3-execute DoD**: one row per criterion in evidence? truly green with numbers? validation.md with
+  `## Setup` and every case run (development flavor: `make validation-check` → ready; open a few of the screenshots it
+  names; each `FIXED` has its red in `git log`, each `ESCALATED` a place where someone decides; the cases committed
+  before the first red)?
   journal? Each ✗ is a high-signal lead. Measured at origin: 14 of 21 findings fell on an unhonored DoD item.
 - Deterministic layer: project gates, lint, `git diff <base>...<branch> --stat`.
 - Run `make closed` (the index of `memory/closed/` as one document): **it is injected literally** into every finder

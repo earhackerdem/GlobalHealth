@@ -19,7 +19,8 @@ is **one page**: if it grows, you need a PRD, not a longer brief.
 3. Write `product/brief.md` from `template.md` (create `product/` with `make product-init` if missing). Every claim about
    users or market is **[VERIFIED]** with a source or marked **[ASSUMPTION]**; the harness is a skeptical partner, not
    a note-taker.
-4. **Decide the next step, and say it**: apply the rule *"you need a PRD when more than one person must agree on what
+4. **Decide the next step, and say it**: with a lane (`harness.json → track`, `/track`) the PRD is always next, with
+   criteria under each story; otherwise apply the rule *"you need a PRD when more than one person must agree on what
    the product is, or more than one epic must not diverge; otherwise skip it"* (BMAD). If skipped, go to
    `/product-tech-brief` (stack and NFR budget) or straight to `make epe-new SLUG=…` with `Origin: product/brief.md`.
 5. Journal entry; if the brief fixes a durable decision (target platform, excluded segment), record it as an ADR.

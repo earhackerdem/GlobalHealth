@@ -4,7 +4,8 @@ PROFILE=supervised  -> guardrails BLOCK (no code edits without an approved plan;
                        branches, no force, no merge). Delivery ends at the PR.
 PROFILE=autonomous  -> the same guardrails only WARN.
 Without the file, supervised is assumed (the safe mode). HARNESS_PROFILE in the environment overrides
-the file (for tests and CI). The names describe the session's working mode, not the person's level.
+the file's PROFILE, not the person: NAME and ROLE still come from the file (tests, CI, and a headless child
+that `scripts/orchestrate.sh` runs supervised). The names describe the session's working mode, not the person's level.
 """
 import os
 
@@ -17,8 +18,6 @@ WARNS = "autonomous"
 def read_profile(cwd):
     """dict with NAME, ROLE, PROFILE. Empty (except PROFILE) if there is no file."""
     forced = (os.environ.get("HARNESS_PROFILE") or "").strip().lower()
-    if forced in (BLOCKS, WARNS):
-        return {"PROFILE": forced}
     path = os.path.join(root(cwd), ".claude", "profile.env")
     data = {}
     if os.path.isfile(path):
@@ -32,7 +31,7 @@ def read_profile(cwd):
                     data[k.strip().upper()] = v.strip().strip('"').strip("'")
         except Exception:
             data = {}
-    profile = (data.get("PROFILE") or BLOCKS).lower()
+    profile = forced if forced in (BLOCKS, WARNS) else (data.get("PROFILE") or BLOCKS).lower()
     data["PROFILE"] = profile if profile in (BLOCKS, WARNS) else BLOCKS
     return data
 

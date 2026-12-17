@@ -8,8 +8,9 @@ A session read that as concurrency, isolated itself "just in case", and the cont
 person didn't have open.
 
 Definitions (the same the hook uses):
-  ZOMBIE = its branch has its own commits and is an ancestor of origin/main (or main if there is no remote),
-           i.e. already merged, and it is NOT the main worktree nor the current one. Nothing is lost by
+  ZOMBIE = its branch reached origin/main (or main if there is no remote; the dev branch under harness.json →
+           branch_flow, main for hotfix/*) through a merge, i.e. already merged, and it is NOT the main worktree nor
+           the current one. Nothing is lost by
            removing it: the work lives in history.
   LIVE   = everything else: unmerged branch, detached, or with local changes.
 
@@ -54,8 +55,23 @@ def parse_worktrees(porcelain):
     return out
 
 
+def flow_base(branch):
+    """Under harness.json → branch_flow a change merges into dev and a hotfix into main: that is what «merged» means
+    there (C-20). None without a flow."""
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".claude", "hooks"))
+        import _config
+        refs = _config.base_refs(_config.load(os.getcwd()), branch, os.getcwd())
+        return refs[0] if refs else None
+    except Exception:
+        return None
+
+
 def base_ref():
-    """origin/main if it exists; otherwise main. None if neither."""
+    """The dev branch under branch_flow; otherwise origin/main if it exists, else main. None if neither."""
+    flow = flow_base("")
+    if flow:
+        return flow
     for ref in ("origin/main", "main"):
         if git(["rev-parse", "--verify", "--quiet", ref]) is not None:
             return ref
@@ -63,16 +79,20 @@ def base_ref():
 
 
 def merged(branch, base):
-    """True only if the branch has its OWN commits and all of them are already in `base`.
+    """True only if the branch's tip reached `base` through a merge: an ancestor of `base` that is not on `base`'s own
+    first-parent line.
 
-    A freshly created branch (0 own commits) is also an ancestor of main, so a bare `--is-ancestor` would mark
-    it merged and the cleanup would remove the worktree of a session that just started. No own commits → LIVE."""
-    propios = (git(["rev-list", "--count", f"{base}..{branch}"]) or "0").strip()
-    if propios == "0":
+    A freshly created branch is also an ancestor of main, so a bare `--is-ancestor` would mark it merged and the
+    cleanup would remove the worktree of a session that just started; its tip IS a commit of main's line, so it stays
+    LIVE (and so does a fast-forward or a squash: when in doubt, LIVE). The rule lives in `_config.merged_into`, shared
+    with the SessionStart hook; until C-20 this asked for «own commits not in base» AND «ancestor of base», which never
+    hold together, so nothing was ever a zombie."""
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".claude", "hooks"))
+        import _config
+        return _config.merged_into(branch, base, lambda a: git(a), _config.load(os.getcwd()))
+    except Exception:
         return False
-    r = subprocess.run(["git", "merge-base", "--is-ancestor", branch, base],
-                       capture_output=True)
-    return r.returncode == 0
 
 
 def dirty(path):
@@ -103,7 +123,7 @@ def main():
         protegido = real in (os.path.realpath(principal or ""), os.path.realpath(actual or ""))
         if protegido or det or not branch:
             live.append((path, branch or "(detached)", "protected" if protegido else "no branch"))
-        elif not merged(branch, base):
+        elif not merged(branch, flow_base(branch) or base):
             live.append((path, branch, "unmerged branch"))
         elif dirty(path):
             dirty_ones.append((path, branch))

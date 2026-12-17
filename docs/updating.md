@@ -19,6 +19,8 @@ make harness-update SRC=../harness           # apply
 make harness-update SRC=../harness FORCE=1   # also overwrite forks, leaving <file>.harness-bak
 ```
 The updater runs **from the template** (`$(SRC)/scripts/harness-sync.py`), so it is as new as the layer it brings.
+An applied update also declares the flow `harness-update` for the session (`stamp.py flow harness-update`, C-28), so the commits of the update
+PR carry `Flow: harness-update` in their provenance trailers instead of `unknown`; `harness-status` writes nothing, this included.
 
 ## What happens to each file
 | State | Meaning | Action |

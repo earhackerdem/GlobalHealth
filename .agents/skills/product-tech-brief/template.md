@@ -23,10 +23,10 @@ Date: YYYY-MM-DD · Author: <name (role)> · Status: draft | agreed · Source: p
 |---|---|---|---|
 
 ## 3. Candidate stacks (only without an existing stack)
-| Option | Buys | Costs | Maturity / hiring | Hosting fit | NFRs met / at risk | Sources |
-|---|---|---|---|---|---|---|
-| A (recommended) | | | | | | |
-| B | | | | | | |
+| Option | Buys | Costs | Maturity / hiring | Hosting fit | NFRs met / at risk | Innovation tokens (≤ 3: which, and why only it) | Versions checked (source, date) | Sources |
+|---|---|---|---|---|---|---|---|---|
+| A (recommended) | | | | | | | | |
+| B | | | | | | | | |
 
 **Recommendation and what would change it:** …
 

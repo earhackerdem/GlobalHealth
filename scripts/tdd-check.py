@@ -3,13 +3,16 @@
 touched since.
 
 Finds the newest commit whose subject starts with `test` (`test:` / `test(scope):`) on the current branch since
---since (default: the merge-base with the default branch, or the root commit) and checks that the `tests` paths of
+--since (default: the merge-base with the default branch — the dev branch under harness.json → branch_flow — or the
+root commit) and checks that the `tests` paths of
 harness.json (or --tests) have no diff between that commit and the working tree. What it cannot check: that the
 red run really failed; that is the orchestrator's job and its numbers go to evidence.md.
 
 Also, if the active change's tasks.md (.epe/active, or --tasks) tags N tasks `test→impl`, there must be at least N
 `test:` commits since the base: one red per group, so Execution granularity is verified, not remembered (two lab runs
 collapsed everything into one red, 2026-10-08).
+In the mvp lane (harness.json → track), an active change whose story says `**Track:** mvp` is SKIPPED with a line that says so
+and names the debt (C-21, .claude/hooks/_track.py).
 Exit 0 clean · 1 failure (no red commit, tests changed after it, or fewer reds than groups) · 2 not a git repo. Usage:
   python3 scripts/tdd-check.py [--since REF] [--tests PATH ...] [--tasks FILE] [--root DIR]
 """
@@ -19,14 +22,31 @@ import os
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".claude", "hooks"))
+try:
+    import _track  # noqa: E402
+except Exception:
+    _track = None
+
 
 def git(root, *args):
     r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
     return r.returncode, r.stdout.strip()
 
 
+def flow_refs(root):
+    """Under harness.json → branch_flow the task started from dev (main for hotfix/*), C-20; [] without a flow."""
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".claude", "hooks"))
+        import _config
+        branch = git(root, "symbolic-ref", "--quiet", "--short", "HEAD")[1]
+        return _config.base_refs(_config.load(root), branch, root) or []
+    except Exception:
+        return []
+
+
 def default_since(root):
-    for base in ("main", "master"):
+    for base in (*flow_refs(root), "main", "master"):
         code, out = git(root, "merge-base", base, "HEAD")
         if code == 0 and out:
             _, head = git(root, "rev-parse", "HEAD")
@@ -46,6 +66,20 @@ def main():
     root = os.path.abspath(a.root)
     if git(root, "rev-parse", "--is-inside-work-tree")[0] != 0:
         print("tdd-check: not a git repository"); return 2
+    active = ""
+    try:
+        active = open(os.path.join(root, ".epe", "active"), encoding="utf-8").read().strip()
+    except OSError:
+        pass
+    if active and _track:  # the mvp lane defers red before green for a change stamped **Track:** mvp, out loud (C-21)
+        # debt_ok=False: this gate judges this branch's commits, so an old change's open debt row never excuses them
+        ok, why = _track.relaxed(_track.top(root), os.path.join(root, active), debt_ok=False)
+        if ok:
+            print(f"tdd-check: SKIPPED (track mvp): red before green is deferred for {active} ({why}). It is debt, listed in "
+                  "product/debt.md at the MVP gate (make track TO=quality APPROVED_BY=…); docs/tracks.md")
+            return 0
+        if why:
+            print(f"tdd-check: · {why}")
     tests = a.tests
     if tests is None:
         try:
