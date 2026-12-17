@@ -143,12 +143,20 @@ test("the doctor opens the link without an account", async ({
   await context.close()
 })
 
-test("the link can be copied and scanned", async ({
-  page,
-  request,
-  context,
-}) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+test("the link can be copied and scanned", async ({ page, request }) => {
+  // Without the Clipboard API, as over plain http: CI serves the app that way,
+  // localhost does not. Forced, so both run the same path.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined })
+    document.addEventListener(
+      "copy",
+      () => {
+        const field = document.activeElement as HTMLTextAreaElement
+        document.body.dataset.copied = field.value
+      },
+      true,
+    )
+  })
   await patientWithSummary(page, request)
   const created = page.waitForResponse((response) =>
     response.url().endsWith("/api/v1/summary/share"),
@@ -163,5 +171,5 @@ test("the link can be copied and scanned", async ({
   await expect(
     page.getByRole("button", { name: "Enlace copiado" }),
   ).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
+  await expect(page.locator("body")).toHaveAttribute("data-copied", url)
 })
