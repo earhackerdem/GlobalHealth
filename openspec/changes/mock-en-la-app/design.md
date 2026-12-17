@@ -112,3 +112,8 @@ código, build de producción limpio.
 ## Risks / Trade-offs
 - [Un endpoint nuevo sin handler] → el middleware responde 501 con método y ruta, visible en consola.
 - [La pantalla sin backend llega a producción] → no hay PR para merge hasta que exista el backend.
+
+### Enmienda tras la segunda ronda de review (2026-12-17)
+- Archivar una receta apaga los enlaces activos del paciente, igual que borrar. Desarchivar no.
+- El aviso (409) también mira las alergias y el nombre de las medicinas que sí se comparten. Las alergias nunca se modifican.
+- Lo excluido se busca además por su nombre base (sin dosis ni marca) en el texto libre y en lo que avisa.

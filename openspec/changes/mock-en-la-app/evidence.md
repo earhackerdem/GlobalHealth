@@ -47,3 +47,16 @@ Tabla completa escenario → test en `design.md`, «Test plan».
 - No hay UI para marcar una medicina como sensible, ni para listar enlaces; solo se apaga el generado en la pantalla abierta.
 - Los snapshots de enlaces vencidos o apagados no se purgan: quedan cifrados en `share_link`.
 - El filtro de texto libre compara nombres; no detecta paráfrasis.
+
+## Segunda ronda de review (2026-12-17)
+Un finder sobre el delta `5223d49..97b23b0`, con reproducción: 1 alto, 4 medios, 3 bajos.
+
+- Alto y medios, corregidos en `74dcadf` (rojo en `185aa91`): alergias y nombre de otra medicina entran al aviso; la misma
+  medicina con otra dosis o sin marca avisa; plurales y abreviaturas del catálogo; renombrar con dosis conserva `sensitive`.
+- Archivar una receta apaga los enlaces activos (decisión de Saúl Pérez): `ee2b4bd`, rojo en `66e6689`.
+- `uv run pytest -q` al final: 740 passed, 1 failed (solo `test_db_guard.py`, que exige `.env`).
+
+Deuda declarada (bajos, sin aplicar):
+- Una crónica del catálogo no sensible con la misma condición que la excluida se comparte sin aviso.
+- `acknowledge_mentions` es un booleano: no queda atado a los textos que el paciente vio.
+- Crear un enlace y borrar un dato no se serializan: en esa ventana puede nacer un enlace con el dato borrado.
