@@ -8,7 +8,7 @@
 - [x] 1.5 Pasada con Playwright en escritorio y celular; enseñársela a Saúl Pérez
 
 ## 2. Iteración
-- [ ] 2.1 Feedback por sección hasta la aprobación de la UI
+- [x] 2.1 Feedback por sección hasta la aprobación de la UI (v3, `e97f080`)
 
 ## 3. Backend y tests robustos · test→impl (después de aprobar la UI)
 - [ ] 3.1 Escenarios, contrato real de compartir, tests en rojo

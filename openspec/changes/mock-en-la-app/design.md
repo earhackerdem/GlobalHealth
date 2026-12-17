@@ -34,10 +34,45 @@ código, build de producción limpio.
    La vigencia se decide con el backend.
 4. **La huella cubre el código de la pantalla**, no el commit entero: otro trabajo en el repo no invalida la aprobación.
 
+## Contrato de compartir (backend, 2026-12-17, tras aprobar la UI)
+- `POST /api/v1/summary/share` (sesión + consentimiento) `{ "format": "link", "exclude": uuid[] }` → `201 { "id", "url" }`,
+  con `url = {FRONTEND_HOST}/compartido#{token}`. Es el contrato que ya usa la pantalla aprobada: no se toca su código.
+  El token va en el fragmento, que el navegador no manda al servidor ni queda en access logs; en la BD solo su sha256.
+- `format: "pdf"` → `422` hasta que exista la vista imprimible (va con la vista del médico).
+- `exclude` solo admite ids propios marcados `sensitive` (crónicas, o medicinas de recetas no archivadas); otro → `422`.
+- **El enlace guarda un snapshot ya filtrado y cifrado**, con solo los campos que muestra `/resumen`. No se lee en vivo:
+  el PATCH de una receta recrea sus medicinas con ids nuevos (`health_records.py`, `_build_medicines`), así que filtrar
+  por id al leer haría reaparecer lo excluido; y un dato capturado después se compartiría sin que el paciente lo viera.
+- Texto libre (tratamiento, nota de un antecedente) que menciona el nombre de algo excluido sale vacío. Las alergias
+  nunca se filtran. Límite conocido: no detecta paráfrasis.
+- `POST /api/v1/shared/open` (público) `{ "token" }` → `200 { "created_at", "not_shared", "summary" }`; cada apertura
+  deja fila en `share_link_access` (NFR-003). Token inexistente o revocado → el mismo `404`. `Cache-Control: no-store`.
+- `GET /api/v1/summary/shares` y `DELETE /api/v1/summary/shares/{id}`: listar y apagar los propios (FR-012, NFR-002).
+- `health_record_medicine.sensitive`: booleano cifrado, `false` por defecto, en create/read de recetas.
+
 ## Test plan (one row per scenario, mandatory)
-Diferido hasta que Saúl apruebe la UI (pedido explícito, 2026-12-17). Antes de enseñar: type check, biome, pasada con
-Playwright en escritorio y celular, `make build-check` en verde y en rojo provocado. Al aprobar la UI se escriben los
-escenarios y sus tests junto con el backend.
+`backend/tests/api/routes/test_summary_share.py` salvo donde se indica.
+
+| Escenario | Test |
+|---|---|
+| Sin excluir nada, el médico recibe todo, con lo sensible marcado | `test_shares_everything_by_default` |
+| Sertralina excluida: no está en la respuesta y `not_shared` = 1 | `test_excluded_medicine_is_absent` |
+| Crónica excluida: se va con su tratamiento | `test_excluded_chronic_is_absent` |
+| La misma medicina en otra receta también queda fuera | `test_excluding_a_medicine_hides_it_from_every_prescription` |
+| Tratamiento de otra crónica que nombra lo excluido sale vacío | `test_free_text_naming_excluded_item_is_blanked` |
+| La alergia a lo excluido se conserva | `test_allergies_are_never_filtered` |
+| Editar la receta después no hace reaparecer lo excluido | `test_editing_prescription_does_not_reveal_excluded` |
+| Algo capturado después no entra al enlace | `test_later_data_is_not_shared` |
+| Recetas archivadas y campos que la pantalla no muestra no salen | `test_only_what_the_screen_shows` |
+| Excluir algo no sensible, ajeno o inexistente → 422 | `test_rejects_exclusions_that_are_not_own_sensitive_items` |
+| Sin sesión o sin consentimiento no se crea | `test_requires_session`, `test_requires_consent` |
+| `pdf` → 422 | `test_pdf_is_not_available_yet` |
+| Token y snapshot no quedan en claro en la BD (NFR-001) | `test_nothing_readable_at_rest` |
+| N aperturas → N filas de bitácora (NFR-003) | `test_every_open_is_logged` |
+| Apagado → siguiente apertura 404 (NFR-002) | `test_revoked_link_stops_opening` |
+| Solo el dueño lista y apaga | `test_only_owner_lists_and_revokes` |
+| La marca `sensitive` de una medicina persiste y va cifrada | `test_medicine_sensitive_flag_round_trip` |
+| La pantalla contra el backend real: generar enlace, con y sin exclusión | `frontend/tests/summary.spec.ts` (escritorio y s26) |
 
 ## Criterios anotados para el backend
 - Por defecto se comparte todo, con la etiqueta "sensible" (D26).
