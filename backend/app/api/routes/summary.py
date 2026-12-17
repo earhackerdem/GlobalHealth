@@ -10,6 +10,7 @@ import secrets
 import unicodedata
 import uuid
 from collections.abc import Iterable
+from datetime import UTC, timedelta
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
@@ -48,6 +49,9 @@ from app.models import (
 
 router = APIRouter(prefix="/summary", tags=["summary"])
 public_router = APIRouter(prefix="/shared", tags=["shared"])
+
+# What the screen promises the patient: «Enlace que vence en 24 h».
+LINK_LIFETIME = timedelta(hours=24)
 
 
 def _fold(value: str) -> str:
@@ -234,7 +238,11 @@ def open_share(*, session: SessionDep, response: Response, open_in: SharedOpen) 
             col(ShareLink.revoked_at).is_(None),
         )
     ).first()
-    if link is None:
+    # The column has no time zone and holds UTC.
+    if (
+        link is None
+        or get_datetime_utc() - link.created_at.replace(tzinfo=UTC) > LINK_LIFETIME
+    ):
         raise HTTPException(status_code=404, detail="Este enlace no está disponible")
     stored = StoredShare.model_validate_json(link.snapshot)
     session.add(ShareLinkAccess(link_id=link.id, resource="summary"))

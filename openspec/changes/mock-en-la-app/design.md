@@ -46,7 +46,7 @@ código, build de producción limpio.
 - Texto libre (tratamiento, nota de un antecedente) que menciona el nombre de algo excluido sale vacío. Las alergias
   nunca se filtran. Límite conocido: no detecta paráfrasis.
 - `POST /api/v1/shared/open` (público) `{ "token" }` → `200 { "created_at", "not_shared", "summary" }`; cada apertura
-  deja fila en `share_link_access` (NFR-003). Token inexistente o revocado → el mismo `404`. `Cache-Control: no-store`.
+  deja fila en `share_link_access` (NFR-003). Token inexistente, revocado o con más de 24 h (lo que promete la pantalla) → el mismo `404`. `Cache-Control: no-store`.
 - `GET /api/v1/summary/shares` y `DELETE /api/v1/summary/shares/{id}`: listar y apagar los propios (FR-012, NFR-002).
 - `health_record_medicine.sensitive`: booleano cifrado, `false` por defecto, en create/read de recetas.
 
@@ -70,6 +70,7 @@ código, build de producción limpio.
 | Token y snapshot no quedan en claro en la BD (NFR-001) | `test_nothing_readable_at_rest` |
 | N aperturas → N filas de bitácora (NFR-003) | `test_every_open_is_logged` |
 | Apagado → siguiente apertura 404 (NFR-002) | `test_revoked_link_stops_opening` |
+| A las 24 h deja de abrir | `test_link_expires_after_24_hours` |
 | Solo el dueño lista y apaga | `test_only_owner_lists_and_revokes` |
 | La marca `sensitive` de una medicina persiste y va cifrada | `test_medicine_sensitive_flag_round_trip` |
 | La pantalla contra el backend real: generar enlace, con y sin exclusión | `frontend/tests/summary.spec.ts` (escritorio y s26) |
