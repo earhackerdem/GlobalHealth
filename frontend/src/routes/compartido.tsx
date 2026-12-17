@@ -7,7 +7,6 @@ import { SharedService } from "@/client"
 import {
   LinkUnavailable,
   LoadFailed,
-  type SharedSummaryData,
   SharedSummaryView,
 } from "@/components/SharedSummary/SharedSummaryView"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -32,8 +31,7 @@ function SharedPage() {
     queryKey: ["shared-summary", token],
     enabled: token !== "",
     queryFn: async () =>
-      (await SharedService.openShare({ body: { token } }))
-        .data as SharedSummaryData,
+      (await SharedService.openShare({ body: { token } })).data,
     // Every open is logged for the patient: no background refetches.
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,

@@ -1021,6 +1021,7 @@ export const zSummarySnapshot = z.object({
  * SharedSummaryPublic
  */
 export const zSharedSummaryPublic = z.object({
+    patient_name: z.string().nullish(),
     not_shared: z.int(),
     summary: zSummarySnapshot,
     created_at: z.iso.datetime()

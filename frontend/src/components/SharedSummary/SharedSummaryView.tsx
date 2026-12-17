@@ -7,12 +7,6 @@ import { SummaryDocument } from "@/components/Summary/SummaryDocument"
 import { Button } from "@/components/ui/button"
 import { toDocumentProps } from "./toDocumentProps"
 
-// TODO(mock-en-la-app): `patient_name` is proposed in the mock; the backend
-// adds it to the snapshot once this screen is approved.
-export type SharedSummaryData = SharedSummaryPublic & {
-  patient_name?: string | null
-}
-
 const LINK_LIFETIME_MS = 24 * 60 * 60 * 1000
 
 function formatMoment(date: Date) {
@@ -29,7 +23,7 @@ function parseUtc(value: string) {
   return new Date(/(Z|[+-]\d\d:?\d\d)$/.test(value) ? value : `${value}Z`)
 }
 
-export function SharedSummaryView({ data }: { data: SharedSummaryData }) {
+export function SharedSummaryView({ data }: { data: SharedSummaryPublic }) {
   const { t } = useTranslation("shared")
   const shared = parseUtc(data.created_at)
   const expires = new Date(shared.getTime() + LINK_LIFETIME_MS)

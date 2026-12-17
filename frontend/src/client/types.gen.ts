@@ -1235,6 +1235,10 @@ export type SharedOpen = {
  */
 export type SharedSummaryPublic = {
     /**
+     * Patient Name
+     */
+    patient_name?: string | null;
+    /**
      * Not Shared
      */
     not_shared: number;

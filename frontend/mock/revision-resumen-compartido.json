@@ -5,7 +5,7 @@
   "codigo": [
     "frontend/src/routes/compartido.tsx",
     "frontend/src/components/SharedSummary",
-    "frontend/src/components/Summary",
+    "frontend/src/components/Summary/SummaryDocument.tsx",
     "frontend/src/locales/es-MX/shared.json",
     "frontend/mock/shared.ts"
   ],

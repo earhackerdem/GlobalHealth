@@ -111,3 +111,34 @@ test("leaving a sensitive item out of one link", async ({ page, request }) => {
   expect(JSON.stringify(shared)).not.toContain("Sertralina")
   expect(shared.summary.chronic.map((c) => c.condition)).toEqual(["anxiety"])
 })
+
+test("the doctor opens the link without an account", async ({
+  page,
+  request,
+  browser,
+}) => {
+  await patientWithSummary(page, request)
+  await page.getByRole("button", { name: "No compartir algún dato" }).click()
+  await page.getByRole("button", { name: "Sertralina 50 mg" }).click()
+  const created = page.waitForResponse((response) =>
+    response.url().endsWith("/api/v1/summary/share"),
+  )
+  await page.getByRole("button", { name: "Compartir con mi médico" }).click()
+  const { url } = (await (await created).json()) as { url: string }
+
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  })
+  const doctor = await context.newPage()
+  await doctor.goto(`/compartido${new URL(url).hash}`)
+  await expect(doctor.getByText("Levotiroxina")).toBeVisible()
+  await expect(doctor.locator('[data-seccion="no-compartido"]')).toBeVisible()
+  await expect(doctor.locator("body")).not.toContainText("Sertralina")
+
+  const other = await context.newPage()
+  await other.goto("/compartido#no-existe")
+  await expect(
+    other.getByRole("heading", { name: /no está disponible/i }),
+  ).toBeVisible()
+  await context.close()
+})

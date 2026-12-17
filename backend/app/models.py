@@ -1635,6 +1635,8 @@ class SummarySnapshot(SQLModel):
 
 
 class StoredShare(SQLModel):
+    # As of the moment of sharing; links created before it existed have none.
+    patient_name: str | None = None
     not_shared: int
     summary: SummarySnapshot
 

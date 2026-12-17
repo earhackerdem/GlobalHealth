@@ -174,7 +174,11 @@ def _build_share(
         ],
     )
     not_shared = len(excluded_chronic) + len(medicine_names)
-    return StoredShare(not_shared=not_shared, summary=summary)
+    return StoredShare(
+        patient_name=current_user.full_name or None,
+        not_shared=not_shared,
+        summary=summary,
+    )
 
 
 @router.post("/share", response_model=ShareCreated, status_code=201)
@@ -250,5 +254,8 @@ def open_share(*, session: SessionDep, response: Response, open_in: SharedOpen) 
     session.refresh(link)
     response.headers["Cache-Control"] = "no-store"
     return SharedSummaryPublic(
-        created_at=link.created_at, not_shared=stored.not_shared, summary=stored.summary
+        created_at=link.created_at,
+        patient_name=stored.patient_name,
+        not_shared=stored.not_shared,
+        summary=stored.summary,
     )
