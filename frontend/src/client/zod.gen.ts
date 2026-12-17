@@ -213,7 +213,8 @@ export const zHealthRecordMedicineCreate = z.object({
     name: z.string().max(255),
     dose: z.string().max(255).nullish(),
     frequency: z.string().max(255).nullish(),
-    route: z.string().max(255).nullish()
+    route: z.string().max(255).nullish(),
+    sensitive: z.boolean().optional().default(false)
 });
 
 /**
@@ -240,7 +241,8 @@ export const zHealthRecordMedicinePublic = z.object({
     name: z.string(),
     dose: z.string().nullable(),
     frequency: z.string().nullable(),
-    route: z.string().nullable()
+    route: z.string().nullable(),
+    sensitive: z.boolean().optional().default(false)
 });
 
 /**
@@ -460,6 +462,46 @@ export const zSecondhandSmoke = z.object({
 });
 
 /**
+ * ShareCreate
+ */
+export const zShareCreate = z.object({
+    format: z.enum(['link', 'pdf']),
+    exclude: z.array(z.uuid()).max(500).optional().default([])
+});
+
+/**
+ * ShareCreated
+ */
+export const zShareCreated = z.object({
+    id: z.uuid(),
+    url: z.string()
+});
+
+/**
+ * ShareLinkPublic
+ */
+export const zShareLinkPublic = z.object({
+    id: z.uuid(),
+    created_at: z.iso.datetime(),
+    revoked_at: z.iso.datetime().nullable()
+});
+
+/**
+ * ShareLinksPublic
+ */
+export const zShareLinksPublic = z.object({
+    data: z.array(zShareLinkPublic),
+    count: z.int()
+});
+
+/**
+ * SharedOpen
+ */
+export const zSharedOpen = z.object({
+    token: z.string().max(255)
+});
+
+/**
  * SleepHabit
  */
 export const zSleepHabit = z.object({
@@ -476,6 +518,27 @@ export const zSleepHabit = z.object({
         'most_days',
         'every_day'
     ]).nullish()
+});
+
+/**
+ * SummaryFamilyEntry
+ */
+export const zSummaryFamilyEntry = z.object({
+    condition: z.string(),
+    other_text: z.string().nullable(),
+    relatives: z.array(z.string()),
+    note: z.string().nullable()
+});
+
+/**
+ * SummaryMedicineEntry
+ */
+export const zSummaryMedicineEntry = z.object({
+    name: z.string(),
+    dose: z.string().nullable(),
+    frequency: z.string().nullable(),
+    prescribed_on: z.iso.date(),
+    sensitive: z.boolean()
 });
 
 /**
@@ -856,6 +919,110 @@ export const zPastHistoryEntry = z.object({
     sequelae: z.string().max(2000).nullish(),
     note: z.string().max(2000).nullish(),
     id: z.uuid(),
+    created_at: z.iso.datetime()
+});
+
+/**
+ * SummaryChronicEntry
+ */
+export const zSummaryChronicEntry = z.object({
+    condition: z.enum([
+        'type2_diabetes',
+        'hypertension',
+        'asthma',
+        'hypothyroidism',
+        'high_cholesterol',
+        'copd',
+        'arthritis',
+        'epilepsy',
+        'depression',
+        'anxiety',
+        'bipolar_disorder',
+        'substance_use',
+        'other'
+    ]).nullable(),
+    other_text: z.string().nullable(),
+    sensitive: z.boolean(),
+    status: z.enum(['active', 'resolved']).nullable(),
+    since: z.discriminatedUnion('kind', [
+        zWhenAge.extend({ kind: z.literal('age') }),
+        zWhenStage.extend({ kind: z.literal('stage') }),
+        zWhenYear.extend({ kind: z.literal('year') }),
+        zWhenUnknown.extend({ kind: z.literal('unknown') })
+    ]).nullable(),
+    treatment: z.string().nullable()
+});
+
+/**
+ * SummaryPathologicalEntry
+ */
+export const zSummaryPathologicalEntry = z.object({
+    section: z.enum([
+        'past',
+        'surgeries',
+        'fractures',
+        'transfusions'
+    ]),
+    condition: z.string().nullish(),
+    other_text: z.string().nullish(),
+    hospitalized: z.enum([
+        'yes',
+        'no',
+        'unknown'
+    ]).nullish(),
+    kind: z.string().nullish(),
+    name: z.string().nullish(),
+    what: z.string().nullish(),
+    reason: z.string().nullish(),
+    when: z.discriminatedUnion('kind', [
+        zWhenAge.extend({ kind: z.literal('age') }),
+        zWhenStage.extend({ kind: z.literal('stage') }),
+        zWhenYear.extend({ kind: z.literal('year') }),
+        zWhenUnknown.extend({ kind: z.literal('unknown') })
+    ]).nullish()
+});
+
+/**
+ * SummarySnapshot
+ *
+ * Exactly what the `/resumen` screen shows, nothing more.
+ */
+export const zSummarySnapshot = z.object({
+    birth_date: z.iso.date().nullable(),
+    sex: z.string().nullable(),
+    allergies: z.string().nullable(),
+    blood_type: z.enum([
+        'A+',
+        'A-',
+        'B+',
+        'B-',
+        'AB+',
+        'AB-',
+        'O+',
+        'O-',
+        'unknown'
+    ]).nullable(),
+    weight: z.number().nullable(),
+    height: z.number().nullable(),
+    sections_none: z.array(z.enum([
+        'chronic',
+        'past',
+        'surgeries',
+        'fractures',
+        'transfusions'
+    ])),
+    family: z.array(zSummaryFamilyEntry),
+    pathological: z.array(zSummaryPathologicalEntry),
+    chronic: z.array(zSummaryChronicEntry),
+    medicines: z.array(zSummaryMedicineEntry)
+});
+
+/**
+ * SharedSummaryPublic
+ */
+export const zSharedSummaryPublic = z.object({
+    not_shared: z.int(),
+    summary: zSummarySnapshot,
     created_at: z.iso.datetime()
 });
 
@@ -1518,6 +1685,34 @@ export const zProfileUpdateWorkBody = zWork;
  * Successful Response
  */
 export const zProfileUpdateWorkResponse = zWork;
+
+export const zSummaryCreateShareBody = zShareCreate;
+
+/**
+ * Successful Response
+ */
+export const zSummaryCreateShareResponse = zShareCreated;
+
+/**
+ * Successful Response
+ */
+export const zSummaryReadSharesResponse = zShareLinksPublic;
+
+export const zSummaryRevokeSharePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zSummaryRevokeShareResponse = zMessage;
+
+export const zSharedOpenShareBody = zSharedOpen;
+
+/**
+ * Successful Response
+ */
+export const zSharedOpenShareResponse = zSharedSummaryPublic;
 
 export const zPrivateCreateUserBody = zPrivateUserCreate;
 

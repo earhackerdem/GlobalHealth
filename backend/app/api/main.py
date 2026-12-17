@@ -7,6 +7,7 @@ from app.api.routes import (
     login,
     private,
     profile,
+    summary,
     users,
     utils,
 )
@@ -20,6 +21,8 @@ api_router.include_router(items.router)
 api_router.include_router(consent.router)
 api_router.include_router(health_records.router)
 api_router.include_router(profile.router)
+api_router.include_router(summary.router)
+api_router.include_router(summary.public_router)
 
 
 if settings.FASTAPI_ENV == "development":

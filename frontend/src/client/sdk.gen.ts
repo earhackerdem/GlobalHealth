@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { consentGrantConsentData, consentGrantConsentErrors, consentGrantConsentResponses, consentReadConsentData, consentReadConsentResponses, consentReadConsentTextData, consentReadConsentTextResponses, healthRecordsCreateHealthRecordAttachmentData, healthRecordsCreateHealthRecordAttachmentErrors, healthRecordsCreateHealthRecordAttachmentResponses, healthRecordsCreateHealthRecordData, healthRecordsCreateHealthRecordErrors, healthRecordsCreateHealthRecordResponses, healthRecordsDeleteHealthRecordAttachmentData, healthRecordsDeleteHealthRecordAttachmentErrors, healthRecordsDeleteHealthRecordAttachmentResponses, healthRecordsDeleteHealthRecordData, healthRecordsDeleteHealthRecordErrors, healthRecordsDeleteHealthRecordResponses, healthRecordsDownloadHealthRecordAttachmentData, healthRecordsDownloadHealthRecordAttachmentErrors, healthRecordsDownloadHealthRecordAttachmentResponses, healthRecordsReadHealthRecordAttachmentsData, healthRecordsReadHealthRecordAttachmentsErrors, healthRecordsReadHealthRecordAttachmentsResponses, healthRecordsReadHealthRecordData, healthRecordsReadHealthRecordErrors, healthRecordsReadHealthRecordResponses, healthRecordsReadHealthRecordsData, healthRecordsReadHealthRecordsErrors, healthRecordsReadHealthRecordsResponses, healthRecordsUpdateHealthRecordData, healthRecordsUpdateHealthRecordErrors, healthRecordsUpdateHealthRecordResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginLoginGoogleCallbackData, loginLoginGoogleCallbackErrors, loginLoginGoogleCallbackResponses, loginLoginGoogleData, loginLoginGoogleResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, profileCloseOnboardingData, profileCloseOnboardingErrors, profileCloseOnboardingResponses, profileCreateFamilyHistoryData, profileCreateFamilyHistoryErrors, profileCreateFamilyHistoryResponses, profileCreateHistoryEntryData, profileCreateHistoryEntryErrors, profileCreateHistoryEntryResponses, profileCreateMeasurementData, profileCreateMeasurementErrors, profileCreateMeasurementResponses, profileDeleteFamilyHistoryData, profileDeleteFamilyHistoryErrors, profileDeleteFamilyHistoryResponses, profileDeleteHistoryEntryData, profileDeleteHistoryEntryErrors, profileDeleteHistoryEntryResponses, profileReadFamilyHistoryData, profileReadFamilyHistoryErrors, profileReadFamilyHistoryResponses, profileReadHabitsData, profileReadHabitsResponses, profileReadHistoryData, profileReadHistoryResponses, profileReadMeasurementsData, profileReadMeasurementsErrors, profileReadMeasurementsResponses, profileReadProfileData, profileReadProfileResponses, profileReadWorkData, profileReadWorkResponses, profileSetHistorySectionNoneData, profileSetHistorySectionNoneErrors, profileSetHistorySectionNoneResponses, profileUpdateFamilyHistoryData, profileUpdateFamilyHistoryErrors, profileUpdateFamilyHistoryResponses, profileUpdateHabitsData, profileUpdateHabitsErrors, profileUpdateHabitsResponses, profileUpdateHistoryEntryData, profileUpdateHistoryEntryErrors, profileUpdateHistoryEntryResponses, profileUpdateProfileData, profileUpdateProfileErrors, profileUpdateProfileResponses, profileUpdateWorkData, profileUpdateWorkErrors, profileUpdateWorkResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { consentGrantConsentData, consentGrantConsentErrors, consentGrantConsentResponses, consentReadConsentData, consentReadConsentResponses, consentReadConsentTextData, consentReadConsentTextResponses, healthRecordsCreateHealthRecordAttachmentData, healthRecordsCreateHealthRecordAttachmentErrors, healthRecordsCreateHealthRecordAttachmentResponses, healthRecordsCreateHealthRecordData, healthRecordsCreateHealthRecordErrors, healthRecordsCreateHealthRecordResponses, healthRecordsDeleteHealthRecordAttachmentData, healthRecordsDeleteHealthRecordAttachmentErrors, healthRecordsDeleteHealthRecordAttachmentResponses, healthRecordsDeleteHealthRecordData, healthRecordsDeleteHealthRecordErrors, healthRecordsDeleteHealthRecordResponses, healthRecordsDownloadHealthRecordAttachmentData, healthRecordsDownloadHealthRecordAttachmentErrors, healthRecordsDownloadHealthRecordAttachmentResponses, healthRecordsReadHealthRecordAttachmentsData, healthRecordsReadHealthRecordAttachmentsErrors, healthRecordsReadHealthRecordAttachmentsResponses, healthRecordsReadHealthRecordData, healthRecordsReadHealthRecordErrors, healthRecordsReadHealthRecordResponses, healthRecordsReadHealthRecordsData, healthRecordsReadHealthRecordsErrors, healthRecordsReadHealthRecordsResponses, healthRecordsUpdateHealthRecordData, healthRecordsUpdateHealthRecordErrors, healthRecordsUpdateHealthRecordResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginLoginGoogleCallbackData, loginLoginGoogleCallbackErrors, loginLoginGoogleCallbackResponses, loginLoginGoogleData, loginLoginGoogleResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, profileCloseOnboardingData, profileCloseOnboardingErrors, profileCloseOnboardingResponses, profileCreateFamilyHistoryData, profileCreateFamilyHistoryErrors, profileCreateFamilyHistoryResponses, profileCreateHistoryEntryData, profileCreateHistoryEntryErrors, profileCreateHistoryEntryResponses, profileCreateMeasurementData, profileCreateMeasurementErrors, profileCreateMeasurementResponses, profileDeleteFamilyHistoryData, profileDeleteFamilyHistoryErrors, profileDeleteFamilyHistoryResponses, profileDeleteHistoryEntryData, profileDeleteHistoryEntryErrors, profileDeleteHistoryEntryResponses, profileReadFamilyHistoryData, profileReadFamilyHistoryErrors, profileReadFamilyHistoryResponses, profileReadHabitsData, profileReadHabitsResponses, profileReadHistoryData, profileReadHistoryResponses, profileReadMeasurementsData, profileReadMeasurementsErrors, profileReadMeasurementsResponses, profileReadProfileData, profileReadProfileResponses, profileReadWorkData, profileReadWorkResponses, profileSetHistorySectionNoneData, profileSetHistorySectionNoneErrors, profileSetHistorySectionNoneResponses, profileUpdateFamilyHistoryData, profileUpdateFamilyHistoryErrors, profileUpdateFamilyHistoryResponses, profileUpdateHabitsData, profileUpdateHabitsErrors, profileUpdateHabitsResponses, profileUpdateHistoryEntryData, profileUpdateHistoryEntryErrors, profileUpdateHistoryEntryResponses, profileUpdateProfileData, profileUpdateProfileErrors, profileUpdateProfileResponses, profileUpdateWorkData, profileUpdateWorkErrors, profileUpdateWorkResponses, sharedOpenShareData, sharedOpenShareErrors, sharedOpenShareResponses, summaryCreateShareData, summaryCreateShareErrors, summaryCreateShareResponses, summaryReadSharesData, summaryReadSharesResponses, summaryRevokeShareData, summaryRevokeShareErrors, summaryRevokeShareResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -937,6 +937,75 @@ export class ProfileService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/profile/work',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class SummaryService {
+    /**
+     * Create Share
+     *
+     * Create a link to the summary as it is now, minus ``exclude``. The token
+     * travels in the URL fragment, which browsers do not send to the server.
+     */
+    public static createShare<ThrowOnError extends boolean = true>(options: Options<summaryCreateShareData, ThrowOnError>) {
+        return (options.client ?? client).post<summaryCreateShareResponses, summaryCreateShareErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/summary/share',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Shares
+     *
+     * The session user's links, newest first. The URL is not recoverable.
+     */
+    public static readShares<ThrowOnError extends boolean = true>(options?: Options<summaryReadSharesData, ThrowOnError>) {
+        return (options?.client ?? client).get<summaryReadSharesResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/summary/shares',
+            ...options
+        });
+    }
+    
+    /**
+     * Revoke Share
+     *
+     * Turn a link off (FR-012). The row stays, with its access log.
+     */
+    public static revokeShare<ThrowOnError extends boolean = true>(options: Options<summaryRevokeShareData, ThrowOnError>) {
+        return (options.client ?? client).delete<summaryRevokeShareResponses, summaryRevokeShareErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/summary/shares/{id}',
+            ...options
+        });
+    }
+}
+
+export class SharedService {
+    /**
+     * Open Share
+     *
+     * Open a link without an account. Unknown and revoked get the same 404;
+     * every successful open leaves a row in the access log (NFR-003).
+     */
+    public static openShare<ThrowOnError extends boolean = true>(options: Options<sharedOpenShareData, ThrowOnError>) {
+        return (options.client ?? client).post<sharedOpenShareResponses, sharedOpenShareErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/shared/open',
             ...options,
             headers: {
                 'Content-Type': 'application/json',

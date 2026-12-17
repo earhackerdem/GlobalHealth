@@ -76,6 +76,7 @@ def _build_medicines(
             dose=medicine.dose,
             frequency=medicine.frequency,
             route=medicine.route,
+            sensitive=medicine.sensitive,
         )
         for position, medicine in enumerate(medicines_in)
     ]

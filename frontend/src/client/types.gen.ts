@@ -666,6 +666,10 @@ export type HealthRecordMedicineCreate = {
      * Route
      */
     route?: string | null;
+    /**
+     * Sensitive
+     */
+    sensitive?: boolean;
 };
 
 /**
@@ -692,6 +696,10 @@ export type HealthRecordMedicinePublic = {
      * Route
      */
     route: string | null;
+    /**
+     * Sensitive
+     */
+    sensitive?: boolean;
 };
 
 /**
@@ -1153,6 +1161,91 @@ export type SecondhandSmoke = {
 };
 
 /**
+ * ShareCreate
+ */
+export type ShareCreate = {
+    /**
+     * Format
+     */
+    format: 'link' | 'pdf';
+    /**
+     * Exclude
+     */
+    exclude?: Array<string>;
+};
+
+/**
+ * ShareCreated
+ */
+export type ShareCreated = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
+ * ShareLinkPublic
+ */
+export type ShareLinkPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Revoked At
+     */
+    revoked_at: string | null;
+};
+
+/**
+ * ShareLinksPublic
+ */
+export type ShareLinksPublic = {
+    /**
+     * Data
+     */
+    data: Array<ShareLinkPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * SharedOpen
+ */
+export type SharedOpen = {
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
+ * SharedSummaryPublic
+ */
+export type SharedSummaryPublic = {
+    /**
+     * Not Shared
+     */
+    not_shared: number;
+    summary: SummarySnapshot;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * SleepHabit
  */
 export type SleepHabit = {
@@ -1168,6 +1261,194 @@ export type SleepHabit = {
      * Trouble Staying Asleep
      */
     trouble_staying_asleep?: 'never' | 'some_days' | 'most_days' | 'every_day' | null;
+};
+
+/**
+ * SummaryChronicEntry
+ */
+export type SummaryChronicEntry = {
+    /**
+     * Condition
+     */
+    condition: 'type2_diabetes' | 'hypertension' | 'asthma' | 'hypothyroidism' | 'high_cholesterol' | 'copd' | 'arthritis' | 'epilepsy' | 'depression' | 'anxiety' | 'bipolar_disorder' | 'substance_use' | 'other' | null;
+    /**
+     * Other Text
+     */
+    other_text: string | null;
+    /**
+     * Sensitive
+     */
+    sensitive: boolean;
+    /**
+     * Status
+     */
+    status: 'active' | 'resolved' | null;
+    /**
+     * Since
+     */
+    since: ({
+        kind: 'age';
+    } & WhenAge) | ({
+        kind: 'stage';
+    } & WhenStage) | ({
+        kind: 'year';
+    } & WhenYear) | ({
+        kind: 'unknown';
+    } & WhenUnknown) | null;
+    /**
+     * Treatment
+     */
+    treatment: string | null;
+};
+
+/**
+ * SummaryFamilyEntry
+ */
+export type SummaryFamilyEntry = {
+    /**
+     * Condition
+     */
+    condition: string;
+    /**
+     * Other Text
+     */
+    other_text: string | null;
+    /**
+     * Relatives
+     */
+    relatives: Array<string>;
+    /**
+     * Note
+     */
+    note: string | null;
+};
+
+/**
+ * SummaryMedicineEntry
+ */
+export type SummaryMedicineEntry = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Dose
+     */
+    dose: string | null;
+    /**
+     * Frequency
+     */
+    frequency: string | null;
+    /**
+     * Prescribed On
+     */
+    prescribed_on: string;
+    /**
+     * Sensitive
+     */
+    sensitive: boolean;
+};
+
+/**
+ * SummaryPathologicalEntry
+ */
+export type SummaryPathologicalEntry = {
+    /**
+     * Section
+     */
+    section: 'past' | 'surgeries' | 'fractures' | 'transfusions';
+    /**
+     * Condition
+     */
+    condition?: string | null;
+    /**
+     * Other Text
+     */
+    other_text?: string | null;
+    /**
+     * Hospitalized
+     */
+    hospitalized?: 'yes' | 'no' | 'unknown' | null;
+    /**
+     * Kind
+     */
+    kind?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * What
+     */
+    what?: string | null;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * When
+     */
+    when?: ({
+        kind: 'age';
+    } & WhenAge) | ({
+        kind: 'stage';
+    } & WhenStage) | ({
+        kind: 'year';
+    } & WhenYear) | ({
+        kind: 'unknown';
+    } & WhenUnknown) | null;
+};
+
+/**
+ * SummarySnapshot
+ *
+ * Exactly what the `/resumen` screen shows, nothing more.
+ */
+export type SummarySnapshot = {
+    /**
+     * Birth Date
+     */
+    birth_date: string | null;
+    /**
+     * Sex
+     */
+    sex: string | null;
+    /**
+     * Allergies
+     */
+    allergies: string | null;
+    /**
+     * Blood Type
+     */
+    blood_type: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-' | 'unknown' | null;
+    /**
+     * Weight
+     */
+    weight: number | null;
+    /**
+     * Height
+     */
+    height: number | null;
+    /**
+     * Sections None
+     */
+    sections_none: Array<'chronic' | 'past' | 'surgeries' | 'fractures' | 'transfusions'>;
+    /**
+     * Family
+     */
+    family: Array<SummaryFamilyEntry>;
+    /**
+     * Pathological
+     */
+    pathological: Array<SummaryPathologicalEntry>;
+    /**
+     * Chronic
+     */
+    chronic: Array<SummaryChronicEntry>;
+    /**
+     * Medicines
+     */
+    medicines: Array<SummaryMedicineEntry>;
 };
 
 /**
@@ -3193,6 +3474,102 @@ export type profileUpdateWorkResponses = {
 };
 
 export type profileUpdateWorkResponse = profileUpdateWorkResponses[keyof profileUpdateWorkResponses];
+
+export type summaryCreateShareData = {
+    body: ShareCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/summary/share';
+};
+
+export type summaryCreateShareErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type summaryCreateShareError = summaryCreateShareErrors[keyof summaryCreateShareErrors];
+
+export type summaryCreateShareResponses = {
+    /**
+     * Successful Response
+     */
+    201: ShareCreated;
+};
+
+export type summaryCreateShareResponse = summaryCreateShareResponses[keyof summaryCreateShareResponses];
+
+export type summaryReadSharesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/summary/shares';
+};
+
+export type summaryReadSharesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ShareLinksPublic;
+};
+
+export type summaryReadSharesResponse = summaryReadSharesResponses[keyof summaryReadSharesResponses];
+
+export type summaryRevokeShareData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/summary/shares/{id}';
+};
+
+export type summaryRevokeShareErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type summaryRevokeShareError = summaryRevokeShareErrors[keyof summaryRevokeShareErrors];
+
+export type summaryRevokeShareResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type summaryRevokeShareResponse = summaryRevokeShareResponses[keyof summaryRevokeShareResponses];
+
+export type sharedOpenShareData = {
+    body: SharedOpen;
+    path?: never;
+    query?: never;
+    url: '/api/v1/shared/open';
+};
+
+export type sharedOpenShareErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sharedOpenShareError = sharedOpenShareErrors[keyof sharedOpenShareErrors];
+
+export type sharedOpenShareResponses = {
+    /**
+     * Successful Response
+     */
+    200: SharedSummaryPublic;
+};
+
+export type sharedOpenShareResponse = sharedOpenShareResponses[keyof sharedOpenShareResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
