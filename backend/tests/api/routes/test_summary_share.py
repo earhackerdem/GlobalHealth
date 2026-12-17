@@ -817,6 +817,7 @@ def test_archiving_what_is_not_a_prescription_keeps_links(
         json={
             "record_type": "diagnosis",
             "occurred_on": "2026-03-10",
+            "title": "Consulta",
             "diagnosis": "Faringitis",
         },
     )
