@@ -1,7 +1,7 @@
 {
   "slug": "resumen-medico",
-  "version": 1,
-  "cambios": "Primera versión sobre la app real. Datos ficticios; compartir está simulado.",
+  "version": 2,
+  "cambios": "Lo sensible ya no se oculta: se muestra con la etiqueta «sensible», también en medicinas. Se quitó la casilla «Incluir salud mental».",
   "codigo": [
     "frontend/src/routes/_layout/resumen.tsx",
     "frontend/src/components/Summary",

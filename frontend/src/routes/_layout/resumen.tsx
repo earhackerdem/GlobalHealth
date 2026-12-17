@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Suspense, useState } from "react"
+import { Suspense } from "react"
 import { useTranslation } from "react-i18next"
 
 import { HealthRecordsService, ProfileService } from "@/client"
@@ -10,7 +10,10 @@ import {
   getProfileQueryOptions,
 } from "@/components/Profile/queries"
 import { ShareCard } from "@/components/Summary/ShareCard"
-import { SummaryDocument } from "@/components/Summary/SummaryDocument"
+import {
+  SummaryDocument,
+  type SummaryMedicine,
+} from "@/components/Summary/SummaryDocument"
 import i18n from "@/i18n"
 
 export const Route = createFileRoute("/_layout/resumen")({
@@ -25,8 +28,6 @@ export const Route = createFileRoute("/_layout/resumen")({
 })
 
 function SummaryContent() {
-  const [includeSensitive, setIncludeSensitive] = useState(false)
-
   const { data: profile } = useSuspenseQuery(getProfileQueryOptions())
   const { data: familyHistory } = useSuspenseQuery({
     queryKey: ["family-history"],
@@ -43,6 +44,13 @@ function SummaryContent() {
       ).data,
   })
 
+  const sensitiveCount =
+    history.data.filter((e) => e.section === "chronic" && e.sensitive).length +
+    records.data
+      .filter((r) => r.record_type === "prescription" && !r.archived)
+      .flatMap((r): SummaryMedicine[] => r.medicines)
+      .filter((m) => m.sensitive).length
+
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <SummaryDocument
@@ -50,12 +58,8 @@ function SummaryContent() {
         familyHistory={familyHistory.data}
         history={history.data}
         records={records.data}
-        includeSensitive={includeSensitive}
       />
-      <ShareCard
-        includeSensitive={includeSensitive}
-        onIncludeSensitiveChange={setIncludeSensitive}
-      />
+      <ShareCard sensitiveCount={sensitiveCount} />
     </div>
   )
 }

@@ -15,7 +15,14 @@ import {
   type HistoryEntry,
   whenSummary,
 } from "@/components/Profile/history"
+import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+
+// TODO(mock-en-la-app): medicines get `sensitive` with the backend; until then
+// only the mock sends it. Drop this type when the generated client has it.
+export type SummaryMedicine = HealthRecordPublic["medicines"][number] & {
+  sensitive?: boolean
+}
 
 function Section({
   id,
@@ -39,10 +46,24 @@ function Section({
   )
 }
 
-function Entry({ title, detail }: { title: string; detail?: string }) {
+function Entry({
+  title,
+  detail,
+  sensitive,
+}: {
+  title: string
+  detail?: string
+  sensitive?: boolean | null
+}) {
+  const { t } = useTranslation("profile")
   return (
     <li className="flex flex-col gap-0.5 [overflow-wrap:anywhere]">
-      <span className="text-sm font-medium">{title}</span>
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium">{title}</span>
+        {sensitive && (
+          <Badge variant="outline">{t("history.summary.sensitive")}</Badge>
+        )}
+      </span>
       {detail && (
         <span className="text-sm text-muted-foreground">{detail}</span>
       )}
@@ -225,19 +246,15 @@ function Pathological({
 function Chronic({
   entries,
   profile,
-  includeSensitive,
 }: {
   entries: ChronicEntry[]
   profile: PatientProfilePublic
-  includeSensitive: boolean
 }) {
   const { t } = useTranslation(["summary", "profile"])
   const tAny = t as unknown as TFunction
-  const visible = entries.filter((e) => includeSensitive || !e.sensitive)
-  const hidden = entries.length - visible.length
   return (
     <Section id="cronicos" title={t("chronic.title")}>
-      {visible.length === 0 && hidden === 0 ? (
+      {entries.length === 0 ? (
         <Empty>
           {profile.sections_none.includes("chronic")
             ? t("chronic.denied")
@@ -245,9 +262,10 @@ function Chronic({
         </Empty>
       ) : (
         <ul className="flex flex-col gap-3">
-          {visible.map((entry) => (
+          {entries.map((entry) => (
             <Entry
               key={entry.id}
+              sensitive={entry.sensitive}
               title={chronicTitle(entry, tAny)}
               detail={join([
                 entry.status &&
@@ -260,7 +278,6 @@ function Chronic({
           ))}
         </ul>
       )}
-      {hidden > 0 && <Empty>{t("chronic.hidden", { count: hidden })}</Empty>}
     </Section>
   )
 }
@@ -277,9 +294,10 @@ function Medication({ records }: { records: HealthRecordPublic[] }) {
       ) : (
         <ul className="flex flex-col gap-3">
           {prescriptions.flatMap((record) =>
-            record.medicines.map((medicine) => (
+            record.medicines.map((medicine: SummaryMedicine) => (
               <Entry
                 key={medicine.id}
+                sensitive={medicine.sensitive}
                 title={[medicine.name, medicine.dose].filter(Boolean).join(" ")}
                 detail={join([
                   medicine.frequency,
@@ -301,13 +319,11 @@ export function SummaryDocument({
   familyHistory,
   history,
   records,
-  includeSensitive,
 }: {
   profile: PatientProfilePublic
   familyHistory: FamilyHistoryPublic[]
   history: HistoryEntry[]
   records: HealthRecordPublic[]
-  includeSensitive: boolean
 }) {
   return (
     <Card className="gap-0 divide-y py-0">
@@ -319,7 +335,6 @@ export function SummaryDocument({
           (entry): entry is ChronicEntry => entry.section === "chronic",
         )}
         profile={profile}
-        includeSensitive={includeSensitive}
       />
       <Medication records={records} />
     </Card>

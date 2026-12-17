@@ -112,7 +112,13 @@ function prescription(
   n: number,
   occurred_on: string,
   archived: boolean,
-  medicines: [name: string, dose: string, frequency: string][],
+  medicines: [
+    name: string,
+    dose: string,
+    frequency: string,
+    // Not in the API yet: the summary's mock shows it ahead of the backend.
+    sensitive?: boolean,
+  ][],
 ): HealthRecordPublic {
   return {
     id: id(n),
@@ -127,7 +133,8 @@ function prescription(
     notes: null,
     archived,
     confirmation_status: null,
-    medicines: medicines.map(([name, dose, frequency], i) => ({
+    medicines: medicines.map(([name, dose, frequency, sensitive], i) => ({
+      ...(sensitive && { sensitive }),
       id: id(n * 10 + i),
       name,
       dose,
@@ -147,7 +154,7 @@ export const healthRecords: HealthRecordsPublic = {
       ["Levotiroxina", "75 mcg", "una vez al día, en ayunas"],
     ]),
     prescription(33, "2026-10-07", false, [
-      ["Sertralina", "50 mg", "una vez al día"],
+      ["Sertralina", "50 mg", "una vez al día", true],
     ]),
     prescription(34, "2024-02-11", true, [
       ["Naproxeno", "250 mg", "cada 12 horas"],

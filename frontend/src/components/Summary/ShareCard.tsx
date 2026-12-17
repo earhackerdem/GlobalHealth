@@ -11,21 +11,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
 type Format = "link" | "pdf"
 
-export function ShareCard({
-  includeSensitive,
-  onIncludeSensitiveChange,
-}: {
-  includeSensitive: boolean
-  onIncludeSensitiveChange: (next: boolean) => void
-}) {
+export function ShareCard({ sensitiveCount }: { sensitiveCount: number }) {
   const { t } = useTranslation("summary")
   const { showErrorToast } = useCustomToast()
   const [format, setFormat] = useState<Format>("link")
@@ -38,7 +30,7 @@ export function ShareCard({
         await client.post<{ 200: { url: string } }, unknown, true>({
           url: "/api/v1/summary/share",
           security: [{ scheme: "bearer", type: "http" }],
-          body: { format, include_sensitive: includeSensitive },
+          body: { format },
           headers: { "Content-Type": "application/json" },
           throwOnError: true,
         })
@@ -53,25 +45,11 @@ export function ShareCard({
         <CardDescription>{t("share.description")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <div className="flex items-start gap-3">
-          <Checkbox
-            id="summary-include-sensitive"
-            checked={includeSensitive}
-            disabled={share.isPending}
-            onCheckedChange={(checked) => {
-              onIncludeSensitiveChange(checked === true)
-              share.reset()
-            }}
-          />
-          <div className="grid gap-1">
-            <Label htmlFor="summary-include-sensitive" className="font-normal">
-              {t("share.includeSensitive")}
-            </Label>
-            <p className="text-sm text-muted-foreground">
-              {t("share.includeSensitiveHint")}
-            </p>
-          </div>
-        </div>
+        {sensitiveCount > 0 && (
+          <p className="rounded-md bg-muted px-3 py-2 text-sm">
+            {t("share.sensitiveNote", { count: sensitiveCount })}
+          </p>
+        )}
         <ChipGroup<Format>
           label={t("share.format")}
           options={[

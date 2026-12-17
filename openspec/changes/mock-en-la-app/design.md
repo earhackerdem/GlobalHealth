@@ -22,7 +22,7 @@ código, build de producción limpio.
 - **No se toca:** `backend/`, `frontend/src/main.tsx`, auth, `frontend/src/client/`.
 - **Lectura:** `GET /profile`, `/profile/family-history`, `/profile/history`, `/health-records/`.
 - **Compartir (provisional, solo existe en el mock):** `POST /api/v1/summary/share`
-  `{ "format": "link" | "pdf", "include_sensitive": bool }` → `{ "url": string }`. El contrato real se decide con el backend.
+  `{ "format": "link" | "pdf" }` → `{ "url": string }`. El contrato real se decide con el backend.
 - **Aprobación:** `product/prototipos/<slug>.aprobado.md` con `tipo: app`, `commit`, `codigo` (rutas) y `huella`
   (sha256 del contenido de esas rutas); screenshots en `product/prototipos/<slug>/`.
 
@@ -40,9 +40,9 @@ Playwright en escritorio y celular, `make build-check` en verde y en rojo provoc
 escenarios y sus tests junto con el backend.
 
 ## Criterios anotados para el backend
-- "Incluir salud mental" se filtra **en el servidor** al generar el enlace o el PDF.
-- Las medicinas no tienen marca `sensitive`: una receta de psiquiatría aparece aunque la casilla esté apagada. Hay que
-  decidir cómo se excluye.
+- El resumen no oculta lo sensible: lo muestra con la etiqueta "sensible" (D26).
+- Las medicinas necesitan su propia marca `sensitive`, que pone el paciente, como en las crónicas. Hoy solo existe en
+  el mock.
 
 ## Risks / Trade-offs
 - [Un endpoint nuevo sin handler] → el middleware responde 501 con método y ruta, visible en consola.

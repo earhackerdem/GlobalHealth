@@ -29,10 +29,7 @@
   },
   "chronic": {
     "title": "Crónicos",
-    "denied": "Negados",
-    "hidden_one": "{{count}} registro sensible oculto",
-    "hidden_many": "{{count}} registros sensibles ocultos",
-    "hidden_other": "{{count}} registros sensibles ocultos"
+    "denied": "Negados"
   },
   "medication": {
     "title": "Medicación",
@@ -42,8 +39,9 @@
   "share": {
     "title": "Compartir con mi médico",
     "description": "Revisa el resumen antes de enviarlo: tu médico verá lo mismo.",
-    "includeSensitive": "Incluir salud mental",
-    "includeSensitiveHint": "Lo que marcaste como sensible queda fuera a menos que lo incluyas.",
+    "sensitiveNote_one": "Incluye {{count}} dato marcado como sensible. Tu médico lo verá con esa marca.",
+    "sensitiveNote_many": "Incluye {{count}} datos marcados como sensibles. Tu médico los verá con esa marca.",
+    "sensitiveNote_other": "Incluye {{count}} datos marcados como sensibles. Tu médico los verá con esa marca.",
     "format": "Compartir por",
     "formats": {
       "link": "Enlace que vence en 24 h",
