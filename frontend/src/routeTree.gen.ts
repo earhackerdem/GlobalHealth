@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
+import { Route as CompartidoRouteImport } from './routes/compartido'
 import { Route as GoogleCallbackRouteImport } from './routes/google-callback'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
@@ -27,6 +28,11 @@ import { Route as LayoutPerfilHabitosRouteImport } from './routes/_layout/perfil
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompartidoRoute = CompartidoRouteImport.update({
+  id: '/compartido',
+  path: '/compartido',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GoogleCallbackRoute = GoogleCallbackRouteImport.update({
@@ -102,6 +108,7 @@ const LayoutPerfilHabitosRoute = LayoutPerfilHabitosRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
+  '/compartido': typeof CompartidoRoute
   '/google-callback': typeof GoogleCallbackRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/perfil/habitos': typeof LayoutPerfilHabitosRoute
 }
 export interface FileRoutesByTo {
+  '/compartido': typeof CompartidoRoute
   '/google-callback': typeof GoogleCallbackRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
@@ -135,6 +143,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
+  '/compartido': typeof CompartidoRoute
   '/google-callback': typeof GoogleCallbackRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/compartido'
     | '/google-callback'
     | '/login'
     | '/recover-password'
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
     | '/perfil/habitos'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/compartido'
     | '/google-callback'
     | '/login'
     | '/recover-password'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_layout'
+    | '/compartido'
     | '/google-callback'
     | '/login'
     | '/recover-password'
@@ -204,6 +216,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
+  CompartidoRoute: typeof CompartidoRoute
   GoogleCallbackRoute: typeof GoogleCallbackRoute
   LoginRoute: typeof LoginRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
@@ -218,6 +231,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof LayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compartido': {
+      id: '/compartido'
+      path: '/compartido'
+      fullPath: '/compartido'
+      preLoaderRoute: typeof CompartidoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/google-callback': {
@@ -350,6 +370,7 @@ const LayoutRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
+  CompartidoRoute: CompartidoRoute,
   GoogleCallbackRoute: GoogleCallbackRoute,
   LoginRoute: LoginRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,

@@ -261,7 +261,7 @@ def aprobar_app(ruta_json, por, hoy=None):
     prototipos = os.path.join(raiz, "product", "prototipos")
     carpeta = os.path.join(prototipos, r["slug"])
     os.makedirs(carpeta, exist_ok=True)
-    subprocess.run(["node", "mock/screenshots.mjs", r["ruta"], carpeta], cwd=os.path.join(raiz, "frontend"), check=True)
+    subprocess.run(["node", "mock/screenshots.mjs", r.get("captura") or r["ruta"], carpeta], cwd=os.path.join(raiz, "frontend"), check=True)
     destino = os.path.join(prototipos, r["slug"] + ".aprobado.md")
     fecha = hoy or datetime.date.today().isoformat()
     with open(destino, "w", encoding="utf-8") as f:

@@ -1,0 +1,44 @@
+{
+  "slug": "resumen-compartido",
+  "version": 1,
+  "cambios": "Primera versión de lo que ve el médico al abrir el enlace.",
+  "codigo": [
+    "frontend/src/routes/compartido.tsx",
+    "frontend/src/components/SharedSummary",
+    "frontend/src/components/Summary",
+    "frontend/src/locales/es-MX/shared.json",
+    "frontend/mock/shared.ts"
+  ],
+  "ruta": "/compartido",
+  "captura": "/compartido#sin-sertralina",
+  "secciones": [
+    {
+      "id": "encabezado",
+      "titulo": "Quién comparte y hasta cuándo",
+      "tipo": "proceso"
+    },
+    {
+      "id": "no-compartido",
+      "titulo": "Aviso de datos no compartidos",
+      "tipo": "proceso"
+    },
+    {
+      "id": "datos-basicos",
+      "titulo": "Datos básicos y alergias",
+      "tipo": "proceso"
+    },
+    {
+      "id": "heredofamiliares",
+      "titulo": "Heredofamiliares",
+      "tipo": "proceso"
+    },
+    { "id": "patologicos", "titulo": "Patológicos", "tipo": "proceso" },
+    { "id": "cronicos", "titulo": "Crónicos", "tipo": "proceso" },
+    { "id": "medicacion", "titulo": "Medicación", "tipo": "proceso" },
+    {
+      "id": "origen",
+      "titulo": "De dónde sale esta información",
+      "tipo": "proceso"
+    }
+  ]
+}

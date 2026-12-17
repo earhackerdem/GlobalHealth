@@ -17,13 +17,16 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
 }
 
 /** The review layer of scripts/mock-feedback.py for this app, as HTML. */
-function reviewLayer(): string {
+function reviewLayer(url: string): string {
+  const file = url.startsWith("/compartido")
+    ? "revision-resumen-compartido.json"
+    : "revision.json"
   return execFileSync(
     "python3",
     [
       path.join(root, "scripts/mock-feedback.py"),
       "--capa-app",
-      path.join(root, "frontend/mock/revision.json"),
+      path.join(root, "frontend/mock", file),
     ],
     { encoding: "utf-8" },
   )
@@ -53,7 +56,10 @@ export function mockMode(): Plugin {
           : new Uint8Array(await readBody(req))
         const request = new Request(`http://mock.test${req.url}`, {
           method,
-          headers: { "content-type": req.headers["content-type"] ?? "" },
+          headers: {
+            "content-type": req.headers["content-type"] ?? "",
+            "x-mock-origin": `http://${req.headers.host}`,
+          },
           body,
         })
         const response = await getResponse(handlers, request)
@@ -68,8 +74,11 @@ export function mockMode(): Plugin {
         res.end(Buffer.from(await response.arrayBuffer()))
       })
     },
-    transformIndexHtml(html) {
-      const layer = process.env.MOCK_OVERLAY === "0" ? "" : reviewLayer()
+    transformIndexHtml(html, ctx) {
+      const layer =
+        process.env.MOCK_OVERLAY === "0"
+          ? ""
+          : reviewLayer(ctx.originalUrl ?? "/")
       return html
         .replace("<head>", () => `<head>${SESSION}`)
         .replace("</body>", () => `${layer}</body>`)

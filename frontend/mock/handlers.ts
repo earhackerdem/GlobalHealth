@@ -4,6 +4,7 @@
 import { HttpResponse, http } from "msw"
 
 import * as f from "./fixtures"
+import { openToken, tokenFor } from "./shared"
 
 const api = (path: string) => `*/api/v1${path}`
 
@@ -19,12 +20,29 @@ export const handlers = [
   http.get(api("/profile/work"), () => HttpResponse.json({})),
   http.get(api("/health-records/"), () => HttpResponse.json(f.healthRecords)),
   http.get(api("/items/"), () => HttpResponse.json({ data: [], count: 0 })),
-  // Provisional: this endpoint does not exist in the backend yet.
   http.post(api("/summary/share"), async ({ request }) => {
-    const { format } = (await request.json()) as { format: "link" | "pdf" }
+    const { format, exclude } = (await request.json()) as {
+      format: "link" | "pdf"
+      exclude: string[]
+    }
     await new Promise((resolve) => setTimeout(resolve, 600))
+    // PDF does not exist yet; the link opens the doctor's page of this mock.
+    const origin = request.headers.get("x-mock-origin") ?? ""
     return HttpResponse.json({
-      url: `https://example.com/r/demo${format === "pdf" ? ".pdf" : ""}`,
+      url:
+        format === "pdf"
+          ? "https://example.com/r/demo.pdf"
+          : `${origin}/compartido#${tokenFor(exclude)}`,
     })
+  }),
+  http.post(api("/shared/open"), async ({ request }) => {
+    const { token } = (await request.json()) as { token: string }
+    const shared = openToken(token)
+    return shared
+      ? HttpResponse.json(shared)
+      : HttpResponse.json(
+          { detail: "Este enlace no está disponible" },
+          { status: 404 },
+        )
   }),
 ]

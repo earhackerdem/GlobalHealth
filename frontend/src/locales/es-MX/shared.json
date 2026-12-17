@@ -1,0 +1,20 @@
+{
+  "pageTitle": "Resumen médico compartido",
+  "loading": "Abriendo el resumen",
+  "eyebrow": "Resumen médico compartido por",
+  "anonymous": "Paciente",
+  "dates": "Compartido el {{shared}} · vence el {{expires}}",
+  "notShared_one": "El paciente no compartió {{count}} dato.",
+  "notShared_many": "El paciente no compartió {{count}} datos.",
+  "notShared_other": "El paciente no compartió {{count}} datos.",
+  "origin": "Esta información la capturó el paciente y ningún médico la ha verificado. Se muestra como estaba el día en que la compartió.",
+  "unavailable": {
+    "title": "Este enlace ya no está disponible",
+    "body": "Puede que haya vencido o que el paciente lo haya apagado. Pídele que te comparta uno nuevo."
+  },
+  "failed": {
+    "title": "No pudimos abrir el resumen",
+    "body": "Revisa tu conexión y vuelve a intentarlo.",
+    "retry": "Reintentar"
+  }
+}
