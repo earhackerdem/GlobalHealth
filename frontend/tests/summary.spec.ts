@@ -31,11 +31,15 @@ async function patientWithSummary(page: Page, request: APIRequestContext) {
     const response = await request.post(`${API}${path}`, { headers, data })
     expect(response.status()).toBe(201)
   }
-  const closed = await request.post(`${API}/profile/onboarding`, {
-    headers,
-    data: { outcome: "skipped" },
-  })
-  expect(closed.ok()).toBe(true)
+  // Retried: the app's own GET /profile can create the profile row at the same
+  // time, and the loser of that race gets a 500.
+  await expect(async () => {
+    const closed = await request.post(`${API}/profile/onboarding`, {
+      headers,
+      data: { outcome: "skipped" },
+    })
+    expect(closed.ok()).toBe(true)
+  }).toPass()
   await create("/profile/history", { section: "chronic", condition: "anxiety" })
   await create("/health-records/", {
     record_type: "prescription",
@@ -64,8 +68,10 @@ async function generate(page: Page) {
 
 async function leaveOut(page: Page, name: string) {
   const open = page.getByRole("button", { name: "No compartir algún dato" })
+  const chip = page.getByRole("button", { name, exact: true })
+  await expect(open.or(chip)).toBeVisible()
   if (await open.isVisible()) await open.click()
-  await page.getByRole("button", { name, exact: true }).click()
+  await chip.click()
 }
 
 async function generateAndOpen(page: Page, request: APIRequestContext) {
