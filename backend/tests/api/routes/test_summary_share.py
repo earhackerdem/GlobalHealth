@@ -866,3 +866,87 @@ def test_link_of_an_inactive_owner_is_not_available(
     unknown = client.post(f"{API}/shared/open", json={"token": "no-existe"})
     assert r.status_code == unknown.status_code == 404
     assert r.json() == unknown.json()
+
+
+# Second review round: what still got past the warning, the matcher and the PATCH.
+
+
+def _share_response(client: TestClient, headers: Headers, *exclude: str) -> Any:
+    return client.post(
+        f"{API}/summary/share",
+        headers=headers,
+        json={"format": "link", "exclude": list(exclude)},
+    )
+
+
+def test_allergy_naming_what_was_left_out_asks_first(
+    client: TestClient, patient: Headers
+) -> None:
+    record = _prescription(client, patient, SERTRALINE, LEVOTHYROXINE)
+    allergy = "Sertralina: síndrome serotoninérgico"
+    r = client.put(f"{API}/profile", headers=patient, json={"allergies": allergy})
+    assert r.status_code == 200, r.text
+    r = _share_response(client, patient, record["medicines"][0]["id"])
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["texts"] == [allergy]
+
+
+def test_shared_medicine_name_naming_excluded_condition_asks_first(
+    client: TestClient, patient: Headers
+) -> None:
+    anxiety = _chronic(client, patient, condition="anxiety")
+    _prescription(client, patient, {"name": "Gotas para la ansiedad"})
+    r = _share_response(client, patient, anxiety)
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["texts"] == ["Gotas para la ansiedad"]
+
+
+@pytest.mark.parametrize(
+    ("excluded", "other"),
+    [
+        ("Sertralina (Altruline)", "Sertralina"),
+        ("Sertralina 50 mg", "Sertralina 100 mg"),
+    ],
+)
+def test_same_drug_under_a_shorter_or_different_name_asks_first(
+    client: TestClient, patient: Headers, excluded: str, other: str
+) -> None:
+    record = _prescription(client, patient, {"name": excluded, "sensitive": True})
+    _prescription(client, patient, {"name": other})
+    r = _share_response(client, patient, record["medicines"][0]["id"])
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["texts"] == [other]
+
+
+@pytest.mark.parametrize(
+    ("condition", "mention"),
+    [
+        ("epilepsy", "Crisis epilépticas"),
+        ("bipolar_disorder", "episodios bipolares"),
+        ("depression", "episodios depresivos"),
+        ("type2_diabetes", "grupo de diabéticos"),
+        ("type2_diabetes", "control de DM2"),
+        ("hypertension", "control de HTA"),
+        ("substance_use", "uso de droga"),
+    ],
+)
+def test_plurals_and_abbreviations_of_an_excluded_condition_are_blanked(
+    client: TestClient, patient: Headers, condition: str, mention: str
+) -> None:
+    excluded = _chronic(client, patient, condition=condition, sensitive=True)
+    _chronic(client, patient, condition="arthritis", treatment=mention)
+    opened = _open(client, _share(client, patient, excluded))
+    assert [c["treatment"] for c in opened["summary"]["chronic"]] == [None]
+
+
+def test_renaming_a_sensitive_medicine_with_its_dose_keeps_the_mark(
+    client: TestClient, patient: Headers
+) -> None:
+    record = _prescription(client, patient, SERTRALINE, LEVOTHYROXINE)
+    r = client.patch(
+        f"{API}/health-records/{record['id']}",
+        headers=patient,
+        json={"medicines": [{"name": "Sertralina 100 mg"}, {"name": "Levotiroxina"}]},
+    )
+    assert r.status_code == 200, r.text
+    assert [m["sensitive"] for m in r.json()["medicines"]] == [True, False]
