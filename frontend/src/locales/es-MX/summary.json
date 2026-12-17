@@ -21,6 +21,24 @@
     "title": "Patológicos",
     "denied": "Negados",
     "hospitalized": "con hospitalización",
+    "facts": {
+      "reason": "Motivo: {{value}}",
+      "complications": "Complicaciones: {{value}}",
+      "implant": "Material implantado: {{value}}",
+      "sequelae": "Secuelas: {{value}}"
+    },
+    "reaction": {
+      "anesthesia": {
+        "yes": "Reacción a la anestesia",
+        "no": "Sin reacción a la anestesia",
+        "unknown": "No sabe si tuvo reacción a la anestesia"
+      },
+      "transfusion": {
+        "yes": "Reacción a la transfusión",
+        "no": "Sin reacción a la transfusión",
+        "unknown": "No sabe si tuvo reacción a la transfusión"
+      }
+    },
     "groups": {
       "past": "Enfermedades pasadas",
       "surgeries": "Cirugías y hospitalizaciones",
@@ -59,6 +77,20 @@
     "copyFailed": "No pudimos copiar el enlace. Selecciónalo y cópialo a mano.",
     "qrTitle": "Código QR del enlace",
     "qrHint": "Tu médico puede escanearlo con su cámara.",
+    "warning": {
+      "title": "Algo que dejaste fuera aparece en otro dato",
+      "body": "Todavía no se creó el enlace. Si lo compartes así, tu médico leerá esto:",
+      "confirm": "Compartir así",
+      "back": "Volver sin compartir"
+    },
+    "previous": {
+      "notice_one": "Tu enlace anterior sigue activo: quien lo tenga puede abrirlo.",
+      "notice_many": "Tus {{count}} enlaces anteriores siguen activos: quien los tenga puede abrirlos.",
+      "notice_other": "Tus {{count}} enlaces anteriores siguen activos: quien los tenga puede abrirlos.",
+      "revoke_one": "Desactivar enlace anterior",
+      "revoke_many": "Desactivar enlaces anteriores",
+      "revoke_other": "Desactivar enlaces anteriores"
+    },
     "ready": {
       "link": "Tu enlace está listo",
       "pdf": "Tu PDF está listo"

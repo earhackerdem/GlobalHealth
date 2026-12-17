@@ -52,9 +52,11 @@ function Entry({
   detail,
   sensitive,
   excluded = false,
+  children,
 }: {
   title: string
   detail?: string
+  children?: ReactNode
   sensitive?: boolean | null
   excluded?: boolean
 }) {
@@ -76,6 +78,7 @@ function Entry({
       {detail && (
         <span className="text-sm text-muted-foreground">{detail}</span>
       )}
+      {children}
     </li>
   )
 }
@@ -175,6 +178,89 @@ function FamilyHistory({ entries }: { entries: FamilyHistoryPublic[] }) {
 
 const PATHOLOGICAL = ["past", "surgeries", "fractures", "transfusions"] as const
 
+function Reaction({
+  to,
+  answer,
+  detail,
+}: {
+  to: "anesthesia" | "transfusion"
+  answer: "yes" | "no" | "unknown" | null | undefined
+  detail: string | null | undefined
+}) {
+  const { t } = useTranslation("summary")
+  if (answer === "yes")
+    return (
+      <span
+        data-reaccion="yes"
+        className="mt-1 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
+      >
+        <TriangleAlert
+          aria-hidden="true"
+          className="mt-0.5 size-4 shrink-0 text-destructive"
+        />
+        <span>
+          <span className="font-semibold">
+            {t(`pathological.reaction.${to}.yes`)}
+            {detail && ": "}
+          </span>
+          {detail}
+        </span>
+      </span>
+    )
+  if (!answer && !detail) return null
+  return (
+    <span className="text-sm text-muted-foreground">
+      {join([answer && t(`pathological.reaction.${to}.${answer}`), detail])}
+    </span>
+  )
+}
+
+/** What a doctor needs besides the title of an event. */
+function PathologicalFacts({ entry }: { entry: HistoryEntry }) {
+  const { t } = useTranslation("summary")
+  const fact = (
+    key: "reason" | "complications" | "implant" | "sequelae",
+    value: string | null | undefined,
+  ) =>
+    value && (
+      <span className="text-sm text-muted-foreground">
+        {t(`pathological.facts.${key}`, { value })}
+      </span>
+    )
+  switch (entry.section) {
+    case "surgeries":
+      return (
+        <>
+          <Reaction
+            to="anesthesia"
+            answer={entry.anesthesia_reaction}
+            detail={entry.anesthesia_reaction_detail}
+          />
+          {fact("reason", entry.reason)}
+          {fact("complications", entry.complications)}
+          {fact("implant", entry.implant)}
+        </>
+      )
+    case "fractures":
+      return (
+        <>
+          {fact("implant", entry.implant)}
+          {fact("sequelae", entry.sequelae)}
+        </>
+      )
+    case "transfusions":
+      return (
+        <Reaction
+          to="transfusion"
+          answer={entry.reaction}
+          detail={entry.reaction_detail}
+        />
+      )
+    default:
+      return null
+  }
+}
+
 function pathologicalTitle(entry: HistoryEntry, t: TFunction): string {
   switch (entry.section) {
     case "past":
@@ -240,7 +326,9 @@ function Pathological({
                           entry.hospitalized === "yes" &&
                           t("pathological.hospitalized"),
                       ])}
-                    />
+                    >
+                      <PathologicalFacts entry={entry} />
+                    </Entry>
                   ))}
                 </ul>
               )}

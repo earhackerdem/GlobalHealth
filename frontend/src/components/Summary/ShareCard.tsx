@@ -1,10 +1,11 @@
 import { useMutation } from "@tanstack/react-query"
-import { Check, Copy } from "lucide-react"
+import { AxiosError } from "axios"
+import { Check, Copy, TriangleAlert } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { SummaryService } from "@/client"
+import { type ShareConflict, SummaryService } from "@/client"
 import ChipGroup, {
   ChipMultiGroup,
   type ChipOption,
@@ -24,6 +25,14 @@ import { handleError } from "@/utils"
 
 type Format = "link" | "pdf"
 
+/** The texts of a 409: they name something left out and would be shared as is. */
+function mentionedTexts(error: unknown): string[] | null {
+  if (!(error instanceof AxiosError) || error.response?.status !== 409)
+    return null
+  const detail = (error.response.data as Partial<ShareConflict>).detail
+  return detail?.code === "excluded_name_in_shared_text" ? detail.texts : null
+}
+
 export function ShareCard({
   sensitiveItems,
   excluded,
@@ -39,13 +48,35 @@ export function ShareCard({
   const [choosing, setChoosing] = useState(false)
   const [copiedText, copy] = useCopyToClipboard()
 
+  // Links made on this screen. Changing anything hides the URL, not the link.
+  const [issued, setIssued] = useState<string[]>([])
+
   const share = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (acknowledge: boolean) =>
       (
         await SummaryService.createShare({
-          body: { format, exclude: [...excluded] },
+          body: {
+            format,
+            exclude: [...excluded],
+            acknowledge_mentions: acknowledge,
+          },
         })
       ).data,
+    onSuccess: (data) => setIssued((ids) => [...ids, data.id]),
+    onError: (error) => {
+      if (!mentionedTexts(error)) handleError.call(showErrorToast, error)
+    },
+  })
+  const warning = mentionedTexts(share.error)
+  const previous = issued.filter((id) => id !== share.data?.id)
+
+  const revoke = useMutation({
+    mutationFn: (ids: string[]) =>
+      Promise.all(
+        ids.map((id) => SummaryService.revokeShare({ path: { id } })),
+      ),
+    onSuccess: (_, ids) =>
+      setIssued((current) => current.filter((id) => !ids.includes(id))),
     onError: handleError.bind(showErrorToast),
   })
 
@@ -103,10 +134,57 @@ export function ShareCard({
           type="button"
           className="w-full"
           loading={share.isPending}
-          onClick={() => share.mutate()}
+          onClick={() => share.mutate(false)}
         >
           {t("share.submit")}
         </LoadingButton>
+        {warning && (
+          <div
+            role="alert"
+            className="flex flex-col gap-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-3 text-sm"
+          >
+            <span className="flex items-start gap-2 font-semibold">
+              <TriangleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-destructive"
+              />
+              {t("share.warning.title")}
+            </span>
+            <span>{t("share.warning.body")}</span>
+            <ul className="flex list-disc flex-col gap-1 pl-5 [overflow-wrap:anywhere]">
+              {warning.map((text) => (
+                <li key={text}>«{text}»</li>
+              ))}
+            </ul>
+            <Button type="button" className="w-full" onClick={share.reset}>
+              {t("share.warning.back")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => share.mutate(true)}
+            >
+              {t("share.warning.confirm")}
+            </Button>
+          </div>
+        )}
+        {previous.length > 0 && !share.isPending && (
+          <div className="flex flex-col gap-3 rounded-md border border-dashed px-3 py-3 text-sm">
+            <span>
+              {t("share.previous.notice", { count: previous.length })}
+            </span>
+            <LoadingButton
+              type="button"
+              variant="outline"
+              className="w-full"
+              loading={revoke.isPending}
+              onClick={() => revoke.mutate(previous)}
+            >
+              {t("share.previous.revoke", { count: previous.length })}
+            </LoadingButton>
+          </div>
+        )}
         {share.data && (
           <div
             role="status"

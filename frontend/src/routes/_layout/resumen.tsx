@@ -10,6 +10,7 @@ import {
   getHistoryQueryOptions,
   getProfileQueryOptions,
 } from "@/components/Profile/queries"
+import { mentions } from "@/components/Summary/mentions"
 import { ShareCard } from "@/components/Summary/ShareCard"
 import {
   SummaryDocument,
@@ -41,14 +42,32 @@ function SummaryContent() {
   })
   const { data: history } = useSuspenseQuery(getHistoryQueryOptions())
   const { data: records } = useSuspenseQuery({
-    queryKey: ["health-records"],
-    queryFn: async () =>
-      (
-        await HealthRecordsService.recordsReadHealthRecords({
-          query: { skip: 0, limit: 100 },
-        })
-      ).data,
+    // All of them: the server shares every active prescription, however old.
+    queryKey: ["health-records", "all"],
+    queryFn: async () => {
+      const read = async (limit: number) =>
+        (
+          await HealthRecordsService.recordsReadHealthRecords({
+            query: { skip: 0, limit },
+          })
+        ).data
+      let page = await read(100)
+      while (page.data.length < page.count) page = await read(page.count)
+      return page
+    },
   })
+
+  const medicines = records.data
+    .filter((r) => r.record_type === "prescription" && !r.archived)
+    .flatMap((r): SummaryMedicine[] => r.medicines)
+  // A medicine is left out by name, so more than the tapped one can drop.
+  const leftOutNames = medicines
+    .filter((m) => excluded.includes(m.id))
+    .map((m) => m.name)
+  const notShared = [
+    ...excluded,
+    ...medicines.filter((m) => mentions(m.name, leftOutNames)).map((m) => m.id),
+  ]
 
   const sensitiveItems = [
     ...history.data
@@ -56,9 +75,7 @@ function SummaryContent() {
         (e): e is ChronicEntry => e.section === "chronic" && !!e.sensitive,
       )
       .map((e) => ({ value: e.id, label: chronicTitle(e, t as never) })),
-    ...records.data
-      .filter((r) => r.record_type === "prescription" && !r.archived)
-      .flatMap((r): SummaryMedicine[] => r.medicines)
+    ...medicines
       .filter((m) => m.sensitive)
       .map((m) => ({
         value: m.id,
@@ -73,7 +90,7 @@ function SummaryContent() {
         familyHistory={familyHistory.data}
         history={history.data}
         records={records.data}
-        excluded={excluded}
+        excluded={notShared}
       />
       <ShareCard
         sensitiveItems={sensitiveItems}
