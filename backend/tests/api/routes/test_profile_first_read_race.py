@@ -37,5 +37,7 @@ def test_second_first_read_returns_the_row_the_other_request_created(
         db.exec = real_exec  # type: ignore[method-assign]
 
     assert profile.id == winner_id
-    rows = db.exec(select(PatientProfile).where(PatientProfile.user_id == user.id)).all()
+    rows = db.exec(
+        select(PatientProfile).where(PatientProfile.user_id == user.id)
+    ).all()
     assert len(rows) == 1
