@@ -21,7 +21,7 @@ from sqlmodel import col, delete, func, select
 
 from app import crud
 from app.api.deps import ConsentedUser, SessionDep
-from app.mentions import fold
+from app.mentions import fold, mentions
 from app.models import (
     HealthRecord,
     HealthRecordAttachment,
@@ -222,7 +222,12 @@ def update_health_record(
         # medicine already was. An explicit value wins.
         sensitive_names = {fold(m.name) for m in record.medicines if m.sensitive}
         for medicine in replacement:
-            medicine.setdefault("sensitive", fold(medicine["name"]) in sensitive_names)
+            name = medicine["name"]
+            medicine.setdefault(
+                "sensitive",
+                mentions(name, sensitive_names)
+                or any(mentions(old, [name]) for old in sensitive_names),
+            )
         # delete-orphan on the relationship removes the previous rows.
         record.medicines = _build_medicines(
             [HealthRecordMedicineCreate(**medicine) for medicine in replacement]

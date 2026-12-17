@@ -23,7 +23,7 @@ from app.api.routes.profile import (
     _profile_public,
 )
 from app.core.config import settings
-from app.mentions import CHRONIC_CONDITION_NAMES, fold, mentions
+from app.mentions import CHRONIC_CONDITION_NAMES, base_name, fold, mentions
 from app.models import (
     ChronicHistoryEntry,
     FamilyHistory,
@@ -65,7 +65,8 @@ def _shown_texts(summary: SummarySnapshot) -> list[str | None]:
     """The free text of a snapshot that is never blanked: a title, or something
     a doctor needs for safety. Naming what was left out here asks the patient
     first."""
-    texts: list[str | None] = [row.other_text for row in summary.family]
+    texts: list[str | None] = [summary.allergies]
+    texts += [row.other_text for row in summary.family]
     for entry in summary.pathological:
         texts += [
             entry.other_text,
@@ -79,7 +80,7 @@ def _shown_texts(summary: SummarySnapshot) -> list[str | None]:
         ]
     texts += [entry.other_text for entry in summary.chronic]
     for medicine in summary.medicines:
-        texts += [medicine.dose, medicine.frequency]
+        texts += [medicine.name, medicine.dose, medicine.frequency]
     return texts
 
 
@@ -122,7 +123,10 @@ def _build_share(
     # A medicine is left out by name: the same one in another prescription goes
     # too, also with its dose or brand in the name.
     medicine_names = {fold(m.name) for m in excluded_medicines}
-    hidden = set(medicine_names)
+    # Its name without dose or brand too: the same drug written another way is
+    # not dropped, but it blanks narrative text and asks before being shared.
+    hidden = medicine_names | {base_name(m.name) for m in excluded_medicines}
+    hidden.discard("")
     for e in excluded_chronic:
         if e.other_text:
             hidden.add(e.other_text)

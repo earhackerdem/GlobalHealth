@@ -17,6 +17,12 @@ def fold(value: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c)).strip()
 
 
+def base_name(value: str) -> str:
+    """A medicine's name up to its dose or brand: "Sertralina (Altruline) 25 mg"
+    is "sertralina"."""
+    return re.split(r"[\d(]", fold(value), maxsplit=1)[0].strip()
+
+
 def _words(value: str) -> str:
     """The words of ``value``, space separated and space padded, so a
     substring test is a whole-word test."""
@@ -43,17 +49,45 @@ def mentions(value: str | None, terms: Iterable[str]) -> bool:
 # shows (frontend/src/locales/es-MX/profile.json, chronicCondition) and its
 # obvious forms.
 CHRONIC_CONDITION_NAMES: dict[str, tuple[str, ...]] = {
-    "type2_diabetes": ("Diabetes tipo 2", "diabetes", "diabético", "diabética"),
-    "hypertension": ("Hipertensión", "hipertenso", "hipertensa"),
-    "asthma": ("Asma", "asmático", "asmática"),
+    "type2_diabetes": (
+        "Diabetes tipo 2",
+        "diabetes",
+        "diabético",
+        "diabética",
+        "diabéticos",
+        "diabéticas",
+        "DM2",
+    ),
+    "hypertension": (
+        "Hipertensión",
+        "hipertenso",
+        "hipertensa",
+        "hipertensos",
+        "hipertensas",
+        "HTA",
+    ),
+    "asthma": ("Asma", "asmático", "asmática", "asmáticos", "asmáticas"),
     "hypothyroidism": ("Hipotiroidismo",),
     "high_cholesterol": ("Colesterol alto", "colesterol"),
     "copd": ("EPOC",),
     "arthritis": ("Artritis",),
-    "epilepsy": ("Epilepsia", "epiléptico", "epiléptica"),
-    "depression": ("Depresión", "depresivo", "depresiva"),
+    "epilepsy": (
+        "Epilepsia",
+        "epiléptico",
+        "epiléptica",
+        "epilépticos",
+        "epilépticas",
+    ),
+    "depression": (
+        "Depresión",
+        "depresiones",
+        "depresivo",
+        "depresiva",
+        "depresivos",
+        "depresivas",
+    ),
     "anxiety": ("Ansiedad",),
-    "bipolar_disorder": ("Trastorno bipolar", "bipolar", "bipolaridad"),
+    "bipolar_disorder": ("Trastorno bipolar", "bipolar", "bipolares", "bipolaridad"),
     "substance_use": (
         "Consumo de alcohol u otras sustancias",
         "consumo de alcohol",
@@ -61,6 +95,7 @@ CHRONIC_CONDITION_NAMES: dict[str, tuple[str, ...]] = {
         "alcoholismo",
         "adicción",
         "adicciones",
+        "droga",
         "drogas",
     ),
 }
