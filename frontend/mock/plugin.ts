@@ -45,6 +45,17 @@ export function mockMode(): Plugin {
         host: true,
         port: Number(process.env.MOCK_PORT ?? 5174),
         strictPort: true,
+        // Open to the LAN, so only what the app loads: without this Vite also
+        // serves the rest of the repo, playwright/.auth included.
+        fs: {
+          allow: [
+            "frontend/src",
+            "frontend/public",
+            "frontend/index.html",
+            "frontend/node_modules",
+            "node_modules",
+          ].map((entry) => path.join(root, entry)),
+        },
       },
     }),
     configureServer(server) {
