@@ -1,14 +1,14 @@
 ---
 mock: /resumen
 tipo: app
-version: 4
+version: 5
 aprobado_por: Saúl Pérez
 fecha: 2026-12-17
-commit: 394555a1cbe23c85c6784eb84dc71c1ff5827a00
+commit: 97b23b0b0a7672cd0b1d235b248182285947e777
 codigo: ["frontend/src/routes/_layout/resumen.tsx", "frontend/src/components/Summary", "frontend/src/locales/es-MX/summary.json", "frontend/mock/fixtures.ts"]
-huella: f206f52d0163697ce3108835fceb383b995666d48342a78f186c93d1d4d50157
+huella: af3ddbdb6a5eed7d263544911b2591caf172697a46fbfae80b18416ac4278494
 ---
-Saúl Pérez aprobó la pantalla `/resumen` de la app (versión 4) en el commit `394555a`. Si cambia su código, la aprobación deja de valer: `make track-check` lo dice y se renueva con `make mock-aprobar-app`.
+Saúl Pérez aprobó la pantalla `/resumen` de la app (versión 5) en el commit `97b23b0`. Si cambia su código, la aprobación deja de valer: `make track-check` lo dice y se renueva con `make mock-aprobar-app`.
 
 ![Escritorio](resumen-medico/escritorio.png)
 
