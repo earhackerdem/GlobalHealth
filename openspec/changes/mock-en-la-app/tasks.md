@@ -5,7 +5,7 @@
 - [x] 1.2 Pantalla `/resumen` con sus seis secciones y entrada en el sidebar
 - [x] 1.3 Capa de feedback sobre la app, solo en modo mock
 - [x] 1.4 `make mock-aprobar-app` y `make build-check`
-- [ ] 1.5 Pasada con Playwright en escritorio y celular; enseñársela a Saúl Pérez
+- [x] 1.5 Pasada con Playwright en escritorio y celular; enseñársela a Saúl Pérez
 
 ## 2. Iteración
 - [ ] 2.1 Feedback por sección hasta la aprobación de la UI
