@@ -1,8 +1,10 @@
 import json
 import logging
 import uuid
+from datetime import timedelta
 from typing import Any
 
+from sqlalchemy import ColumnElement, literal_column, or_
 from sqlmodel import Session, col, select, update
 
 from app.core.security import get_password_hash, verify_password
@@ -20,6 +22,9 @@ from app.models import (
 )
 
 logger = logging.getLogger(__name__)
+
+# What the screen promises the patient: «Enlace que vence en 24 h».
+LINK_LIFETIME = timedelta(hours=24)
 
 
 def create_user(*, session: Session, user_create: UserCreate) -> User:
@@ -150,12 +155,41 @@ def unlink_diagnosis(
     return changed
 
 
+def lock_share_links(*, session: Session, owner_id: uuid.UUID) -> None:
+    """Serialize what a link snapshots with what the owner deletes: creating a
+    link and deleting shared data both take the owner's row lock first, and it
+    is released at commit. The second one then sees the first one's result."""
+    session.exec(select(User.id).where(col(User.id) == owner_id).with_for_update())
+
+
 def revoke_share_links(*, session: Session, owner_id: uuid.UUID) -> None:
-    """Turn off the owner's active share links: a link is a snapshot, so what
-    they delete would otherwise stay readable through it. Not committed here:
-    it goes in the caller's transaction, with the delete."""
+    """Turn off the owner's active share links and erase their snapshots: a
+    link is a snapshot, so what they delete would otherwise stay readable
+    through it. Not committed here: it goes in the caller's transaction, with
+    the delete."""
+    lock_share_links(session=session, owner_id=owner_id)
     session.exec(
         update(ShareLink)
         .where(col(ShareLink.user_id) == owner_id, col(ShareLink.revoked_at).is_(None))
-        .values(revoked_at=get_datetime_utc())
+        .values(revoked_at=get_datetime_utc(), snapshot=None)
+    )
+
+
+def erase_dead_snapshots(*, session: Session) -> None:
+    """A revoked or expired link never opens again: keep no health data in it.
+    Its access log stays. Not committed here."""
+    # The column has no time zone and holds UTC: compare in the database.
+    cutoff: ColumnElement[Any] = literal_column(
+        f"(now() AT TIME ZONE 'UTC') - interval '{int(LINK_LIFETIME.total_seconds())} seconds'"
+    )
+    session.exec(
+        update(ShareLink)
+        .where(
+            col(ShareLink.snapshot).is_not(None),
+            or_(
+                col(ShareLink.revoked_at).is_not(None),
+                col(ShareLink.created_at) < cutoff,
+            ),
+        )
+        .values(snapshot=None)
     )

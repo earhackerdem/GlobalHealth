@@ -170,7 +170,7 @@ def test_allergies_are_never_filtered(client: TestClient, patient: Headers) -> N
         json={
             "format": "link",
             "exclude": [record["medicines"][0]["id"]],
-            "acknowledge_mentions": True,
+            "acknowledged_texts": ["Sertralina (ronchas)"],
         },
     )
     assert r.status_code == 201, r.text
@@ -631,7 +631,7 @@ def test_left_out_name_in_a_shown_field_warns_and_creates_nothing(
     r = client.post(
         f"{API}/summary/share",
         headers=patient,
-        json={**body, "acknowledge_mentions": True},
+        json={**body, "acknowledged_texts": [NAMED]},
     )
     assert r.status_code == 201, r.text
     opened = _open(client, r.json())

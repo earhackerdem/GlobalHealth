@@ -482,7 +482,7 @@ export const zShareConflict = z.object({
 export const zShareCreate = z.object({
     format: z.enum(['link', 'pdf']),
     exclude: z.array(z.uuid()).max(500).optional().default([]),
-    acknowledge_mentions: z.boolean().optional().default(false)
+    acknowledged_texts: z.array(z.string().max(2000)).max(500).optional().default([])
 });
 
 /**

@@ -1555,7 +1555,7 @@ class NewPassword(SQLModel):
 class ShareLink(SQLModel, table=True):
     """One revocable link. ``snapshot`` is the summary as it was when the patient
     shared it, already without what they left out; only the sha256 of the
-    token is stored."""
+    token is stored. It is erased (NULL) once the link is revoked or expired."""
 
     __tablename__ = "share_link"
 
@@ -1564,7 +1564,9 @@ class ShareLink(SQLModel, table=True):
         foreign_key="user.id", nullable=False, ondelete="CASCADE", index=True
     )
     token_hash: str = Field(max_length=64, unique=True)
-    snapshot: str = Field(sa_column=Column(EncryptedString(), nullable=False))
+    snapshot: str | None = Field(
+        default=None, sa_column=Column(EncryptedString(), nullable=True)
+    )
     created_at: datetime = Field(default_factory=get_datetime_utc)
     revoked_at: datetime | None = Field(default=None)
 
@@ -1651,8 +1653,11 @@ class StoredShare(SQLModel):
 class ShareCreate(SQLModel):
     format: Literal["link", "pdf"]
     exclude: list[uuid.UUID] = Field(default=[], max_length=500)
-    # "Share it anyway", after a 409 listed the texts that name what was left out.
-    acknowledge_mentions: bool = False
+    # "Share it anyway", after a 409 listed the texts that name what was left out:
+    # exactly the texts the patient saw. A text that was not listed asks again.
+    acknowledged_texts: list[Annotated[str, Field(max_length=2000)]] = Field(
+        default=[], max_length=500
+    )
 
 
 class ShareConflictDetail(SQLModel):

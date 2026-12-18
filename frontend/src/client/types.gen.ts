@@ -1194,9 +1194,9 @@ export type ShareCreate = {
      */
     exclude?: Array<string>;
     /**
-     * Acknowledge Mentions
+     * Acknowledged Texts
      */
-    acknowledge_mentions?: boolean;
+    acknowledged_texts?: Array<string>;
 };
 
 /**
