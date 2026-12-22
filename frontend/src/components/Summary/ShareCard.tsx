@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { AxiosError } from "axios"
 import { Check, Copy, TriangleAlert } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
@@ -6,10 +6,8 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { type ShareConflict, SummaryService } from "@/client"
-import ChipGroup, {
-  ChipMultiGroup,
-  type ChipOption,
-} from "@/components/Profile/ChipGroup"
+import { ChipMultiGroup, type ChipOption } from "@/components/Profile/ChipGroup"
+import ActiveLinks from "@/components/Summary/ActiveLinks"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -22,8 +20,6 @@ import { LoadingButton } from "@/components/ui/loading-button"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
-
-type Format = "link" | "pdf"
 
 /** The texts of a 409: they name something left out and would be shared as is. */
 function mentionedTexts(error: unknown): string[] | null {
@@ -44,12 +40,12 @@ export function ShareCard({
 }) {
   const { t } = useTranslation("summary")
   const { showErrorToast } = useCustomToast()
-  const [format, setFormat] = useState<Format>("link")
   const [choosing, setChoosing] = useState(false)
   const [copiedText, copy] = useCopyToClipboard()
 
-  // Links made on this screen. Changing anything hides the URL, not the link.
-  const [issued, setIssued] = useState<string[]>([])
+  // Changing anything hides the URL of the link just made, not the link: it
+  // stays in the active links below until the patient turns it off.
+  const queryClient = useQueryClient()
 
   const share = useMutation({
     // `acknowledged`: the texts the patient saw in a warning and accepted.
@@ -57,30 +53,19 @@ export function ShareCard({
       (
         await SummaryService.createShare({
           body: {
-            format,
+            format: "link",
             exclude: [...excluded],
             acknowledged_texts: acknowledged,
           },
         })
       ).data,
-    onSuccess: (data) => setIssued((ids) => [...ids, data.id]),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["summary-shares"] }),
     onError: (error) => {
       if (!mentionedTexts(error)) handleError.call(showErrorToast, error)
     },
   })
   const warning = mentionedTexts(share.error)
-  const previous = issued.filter((id) => id !== share.data?.id)
-
-  const revoke = useMutation({
-    mutationFn: (ids: string[]) =>
-      Promise.all(
-        ids.map((id) => SummaryService.revokeShare({ path: { id } })),
-      ),
-    onSuccess: (_, ids) =>
-      setIssued((current) => current.filter((id) => !ids.includes(id))),
-    onError: handleError.bind(showErrorToast),
-  })
-
   return (
     <Card data-seccion="compartir" className="lg:sticky lg:top-20">
       <CardHeader>
@@ -118,19 +103,6 @@ export function ShareCard({
             )}
           </div>
         )}
-        <ChipGroup<Format>
-          label={t("share.format")}
-          options={[
-            { value: "link", label: t("share.formats.link") },
-            { value: "pdf", label: t("share.formats.pdf") },
-          ]}
-          value={format}
-          onChange={(next) => {
-            if (!next || share.isPending) return
-            setFormat(next)
-            share.reset()
-          }}
-        />
         <LoadingButton
           type="button"
           className="w-full"
@@ -170,34 +142,16 @@ export function ShareCard({
             </Button>
           </div>
         )}
-        {previous.length > 0 && !share.isPending && (
-          <div className="flex flex-col gap-3 rounded-md border border-dashed px-3 py-3 text-sm">
-            <span>
-              {t("share.previous.notice", { count: previous.length })}
-            </span>
-            <LoadingButton
-              type="button"
-              variant="outline"
-              className="w-full"
-              loading={revoke.isPending}
-              onClick={() => revoke.mutate(previous)}
-            >
-              {t("share.previous.revoke", { count: previous.length })}
-            </LoadingButton>
-          </div>
-        )}
         {share.data && (
           <div
             role="status"
             className="flex flex-col gap-3 rounded-md bg-muted px-3 py-3"
           >
-            <span className="text-sm font-medium">
-              {t(`share.ready.${format}`)}
-            </span>
+            <span className="text-sm font-medium">{t("share.ready")}</span>
             <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
               {share.data.url}
             </span>
-            {format === "link" && (
+            {
               <>
                 <Button
                   type="button"
@@ -233,9 +187,14 @@ export function ShareCard({
                   </span>
                 </div>
               </>
-            )}
+            }
           </div>
         )}
+        <ActiveLinks
+          onRevoked={(id) => {
+            if (share.data?.id === id) share.reset()
+          }}
+        />
       </CardContent>
     </Card>
   )

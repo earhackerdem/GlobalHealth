@@ -66,11 +66,6 @@
     "excludedNote_other": "Tu médico verá: «El paciente no compartió {{count}} datos».",
     "excludeOpen": "No compartir algún dato",
     "excludeLabel": "¿Qué no quieres compartir esta vez?",
-    "format": "Compartir por",
-    "formats": {
-      "link": "Enlace que vence en 24 h",
-      "pdf": "PDF"
-    },
     "submit": "Compartir con mi médico",
     "copy": "Copiar enlace",
     "copied": "Enlace copiado",
@@ -83,17 +78,15 @@
       "confirm": "Compartir así",
       "back": "Volver sin compartir"
     },
-    "previous": {
-      "notice_one": "Tu enlace anterior sigue activo: quien lo tenga puede abrirlo.",
-      "notice_many": "Tus {{count}} enlaces anteriores siguen activos: quien los tenga puede abrirlos.",
-      "notice_other": "Tus {{count}} enlaces anteriores siguen activos: quien los tenga puede abrirlos.",
-      "revoke_one": "Desactivar enlace anterior",
-      "revoke_many": "Desactivar enlaces anteriores",
-      "revoke_other": "Desactivar enlaces anteriores"
-    },
-    "ready": {
-      "link": "Tu enlace está listo",
-      "pdf": "Tu PDF está listo"
+    "ready": "Tu enlace está listo",
+    "links": {
+      "title": "Enlaces activos",
+      "none": "No tienes enlaces activos.",
+      "item": "Creado {{created}} · vence {{expires}}",
+      "revoke": "Desactivar",
+      "revokeLabel": "Desactivar el enlace creado {{created}}",
+      "revoked": "Enlace desactivado.",
+      "hint": "Quien tenga un enlace activo puede abrirlo hasta que venza o lo desactives."
     }
   }
 }
