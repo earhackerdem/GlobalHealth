@@ -1,0 +1,23 @@
+{
+  "slug": "expediente-sensible",
+  "version": 1,
+  "cambios": "En la receta, cada medicina se puede marcar como sensible (y se conserva al editar), para dejarla fuera de un enlace al compartir.",
+  "codigo": [
+    "frontend/src/routes/_layout/expediente.tsx",
+    "frontend/src/components/Records",
+    "frontend/src/locales/es-MX/records.json"
+  ],
+  "ruta": "/expediente",
+  "secciones": [
+    {
+      "id": "recetas",
+      "titulo": "Lista de recetas",
+      "tipo": "catalogo"
+    },
+    {
+      "id": "receta-formulario",
+      "titulo": "Registrar o editar una receta (medicina sensible)",
+      "tipo": "catalogo"
+    }
+  ]
+}

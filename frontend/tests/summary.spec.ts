@@ -363,7 +363,7 @@ test("a left-out name in a shown field asks before creating the link", async ({
   expect(await links()).toBe(1)
 })
 
-test("changing the exclusions hides the link and offers to turn it off", async ({
+test("changing the exclusions hides the link but keeps it listed until turned off", async ({
   page,
   request,
 }) => {
@@ -373,21 +373,104 @@ test("changing the exclusions hides the link and offers to turn it off", async (
   const open = () => request.post(`${API}/shared/open`, { data: { token } })
   const copyButton = page.getByRole("button", { name: "Copiar enlace" })
   const qr = page.getByRole("img", { name: "Código QR del enlace" })
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
   await expect(copyButton).toBeVisible()
   await expect(qr).toBeVisible()
-  const notice = page.getByText("Tu enlace anterior sigue activo")
-  await expect(notice).not.toBeVisible()
+  await expect(turnOff).toHaveCount(1)
 
   await leaveOut(page, "Sertralina 50 mg")
   await expect(page.locator("body")).not.toContainText(url)
   await expect(copyButton).toHaveCount(0)
   await expect(qr).toHaveCount(0)
-  await expect(notice).toBeVisible()
+  await expect(turnOff).toHaveCount(1)
   expect((await open()).status()).toBe(200)
 
-  await page.getByRole("button", { name: "Desactivar enlace anterior" }).click()
-  await expect(notice).not.toBeVisible()
+  await turnOff.click()
+  await expect(page.getByText("No tienes enlaces activos.")).toBeVisible()
   expect((await open()).status()).toBe(404)
+})
+
+test("the active links are listed after a reload and each can be turned off", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  const first = await generate(page)
+  await expect(
+    page.getByRole("heading", { name: "Enlaces activos" }),
+  ).toBeVisible()
+  await page.reload()
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
+  await expect(turnOff).toHaveCount(1)
+
+  const second = await generate(page)
+  await expect(turnOff).toHaveCount(2)
+  const opens = (url: string) =>
+    request.post(`${API}/shared/open`, {
+      data: { token: new URL(url).hash.slice(1) },
+    })
+
+  // Turning off the one just made also hides its URL and QR.
+  await turnOff.first().click()
+  await expect(turnOff).toHaveCount(1)
+  await expect(
+    page.getByRole("img", { name: "Código QR del enlace" }),
+  ).toHaveCount(0)
+  const statuses = [
+    (await opens(first)).status(),
+    (await opens(second)).status(),
+  ]
+  expect(statuses.sort()).toEqual([200, 404])
+})
+
+test("the only way to share is a link: no PDF option", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await expect(page.getByText("PDF")).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Compartir con mi médico" }),
+  ).toBeVisible()
+})
+
+test("a medicine marked sensitive in the prescription form can be left out", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await page.goto("/expediente")
+  await page.getByRole("button", { name: "Registrar receta" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Fecha de la receta").fill("2026-11-02")
+  await dialog.getByLabel("Medicina", { exact: true }).fill("Clonazepam")
+  await dialog.getByLabel("Dosis e indicación").fill("0.5 mg en la noche")
+  await dialog.getByLabel("Sensible").check()
+  await dialog.getByRole("button", { name: "Guardar receta" }).click()
+  await expect(dialog).not.toBeVisible()
+
+  // Editing keeps the mark.
+  const row = page.getByRole("row").filter({ hasText: "Clonazepam" })
+  await row.getByRole("button", { name: "Abrir menú de acciones" }).click()
+  await page.getByRole("menuitem", { name: "Editar registro" }).click()
+  await page.getByRole("button", { name: "Sí, editar" }).click()
+  await expect(page.getByRole("dialog").getByLabel("Sensible")).toBeChecked()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Cancelar" })
+    .click()
+
+  await page.goto("/resumen")
+  await leaveOut(page, "Clonazepam 0.5 mg en la noche")
+  const url = await generate(page)
+  const opened = await request.post(`${API}/shared/open`, {
+    data: { token: new URL(url).hash.slice(1) },
+  })
+  expect(JSON.stringify(await opened.json())).not.toContain("Clonazepam")
 })
 
 test("the QR code is the generated link", async ({ page, request }) => {

@@ -263,6 +263,8 @@ export const EditRecordDialog = ({
                     // Full round-trip: without `route` in the form, the PATCH
                     // (full list replacement) silently erased it (finding S5).
                     route: m.route ?? "",
+                    // Without it the PATCH would send false and un-mark it.
+                    sensitive: m.sensitive ?? false,
                   }))
                 : [{ ...emptyMedicineRow }],
               diagnosis: record.diagnosis ?? "",

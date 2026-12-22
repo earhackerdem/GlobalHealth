@@ -1,0 +1,1 @@
+- 2026-12-21 · resumen-enlaces-y-sensible · Compartir con tu médico: ves tus enlaces activos (cuándo se crearon y cuándo vencen), también tras recargar, y desactivas cada uno desde ahí; se quitó la opción PDF, que aún no existe; y en la receta puedes marcar cada medicina como sensible para dejarla fuera de un enlace.

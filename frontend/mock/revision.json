@@ -1,7 +1,7 @@
 {
   "slug": "resumen-medico",
-  "version": 6,
-  "cambios": "Cirugías y transfusiones con motivo y reacciones; aviso antes de compartir si algo que dejas fuera aparece en otro dato; el enlace anterior se puede desactivar. Sin cambios visibles: \"Compartir así\" ahora confirma solo los textos que viste.",
+  "version": 7,
+  "cambios": "Lista de enlaces activos con \"Desactivar\" en cada uno (sigue ahí al recargar); se quitó la opción PDF: compartir es solo por enlace.",
   "codigo": [
     "frontend/src/routes/_layout/resumen.tsx",
     "frontend/src/components/Summary",

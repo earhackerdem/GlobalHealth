@@ -7,6 +7,7 @@ import { z } from "zod"
 
 import type { HealthRecordMedicineCreate } from "@/client"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { DialogClose, DialogFooter } from "@/components/ui/dialog"
 import {
   Form,
@@ -17,6 +18,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { Textarea } from "@/components/ui/textarea"
 import i18n from "@/i18n"
@@ -26,6 +28,7 @@ const medicineSchema = z.object({
   dose: z.string(),
   frequency: z.string(),
   route: z.string(),
+  sensitive: z.boolean(),
 })
 
 export const prescriptionFormSchema = z.object({
@@ -63,7 +66,13 @@ export const prescriptionFormSchema = z.object({
 
 export type PrescriptionFormData = z.infer<typeof prescriptionFormSchema>
 
-export const emptyMedicineRow = { name: "", dose: "", frequency: "", route: "" }
+export const emptyMedicineRow = {
+  name: "",
+  dose: "",
+  frequency: "",
+  route: "",
+  sensitive: false,
+}
 
 /** Rows with a name become the API payload; blanks map to null, never "".
  * Named-but-incomplete is the only silent-drop case left: a FULLY empty row
@@ -79,6 +88,7 @@ export function medicinesPayload(
       dose: m.dose.trim() || null,
       frequency: m.frequency.trim() || null,
       route: m.route.trim() || null,
+      sensitive: m.sensitive,
     }))
 }
 
@@ -226,6 +236,36 @@ const PrescriptionForm = ({
                           <Input type="text" {...field} />
                         </FormControl>
                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name={`medicines.${index}.sensitive`}
+                    render={({ field }) => (
+                      <FormItem className="flex items-start gap-2 sm:col-span-2">
+                        <FormControl>
+                          <Checkbox
+                            id={`${row.id}-sensitive`}
+                            checked={field.value}
+                            onCheckedChange={(checked) =>
+                              field.onChange(checked === true)
+                            }
+                            aria-describedby={`${row.id}-sensitive-hint`}
+                            className="mt-0.5"
+                          />
+                        </FormControl>
+                        <div className="grid gap-1">
+                          <Label htmlFor={`${row.id}-sensitive`}>
+                            {t("prescriptionForm.sensitive")}
+                          </Label>
+                          <p
+                            id={`${row.id}-sensitive-hint`}
+                            className="text-sm text-muted-foreground"
+                          >
+                            {t("prescriptionForm.sensitiveHint")}
+                          </p>
+                        </div>
                       </FormItem>
                     )}
                   />
