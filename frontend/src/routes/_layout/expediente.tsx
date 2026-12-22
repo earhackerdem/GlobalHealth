@@ -42,7 +42,10 @@ function RecordsTableContent() {
 
   if (records.data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center text-center py-12">
+      <div
+        data-seccion="recetas"
+        className="flex flex-col items-center justify-center text-center py-12"
+      >
         <div className="rounded-full bg-muted p-4 mb-4">
           <FileText className="h-8 w-8 text-muted-foreground" />
         </div>
@@ -61,7 +64,7 @@ function RecordsTableContent() {
     // record id: a row re-render (refetch on window focus) or a dropdown
     // unmount can never close them (delta AC8/AC10).
     <RecordDialogsProvider records={records.data}>
-      <div className="flex flex-col gap-6">
+      <div data-seccion="recetas" className="flex flex-col gap-6">
         <DataTable columns={columns} data={active} />
         {archived.length > 0 && (
           <section className="flex flex-col gap-2">

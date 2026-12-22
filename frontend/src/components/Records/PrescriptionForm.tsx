@@ -133,7 +133,11 @@ const PrescriptionForm = ({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <form
+        data-seccion="receta-formulario"
+        onSubmit={form.handleSubmit(onSubmit)}
+        noValidate
+      >
         <div className="grid gap-4 py-4">
           <FormField
             control={form.control}
