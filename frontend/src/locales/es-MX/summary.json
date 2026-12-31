@@ -82,6 +82,9 @@
     "links": {
       "title": "Enlaces activos",
       "none": "No tienes enlaces activos.",
+      "loading": "Cargando tus enlaces…",
+      "error": "No pudimos revisar tus enlaces activos.",
+      "retry": "Reintentar",
       "item": "Creado {{created}} · vence {{expires}}",
       "revoke": "Desactivar",
       "revokeLabel": "Desactivar el enlace creado {{created}}",

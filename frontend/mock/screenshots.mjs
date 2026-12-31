@@ -35,9 +35,16 @@ try {
     const page = await context.newPage()
     await page.goto(`http://localhost:5189${route}`)
     await page.locator("[data-seccion]").first().waitFor()
+    // What /expediente adds lives in a dialog: show it, or the picture of the
+    // approval does not prove what was approved.
+    const dialog = route === "/expediente"
+    if (dialog) {
+      await page.getByRole("button", { name: "Registrar receta" }).click()
+      await page.getByRole("dialog").getByLabel("Sensible").check()
+    }
     await page.screenshot({
       path: path.join(outDir, `${name}.png`),
-      fullPage: true,
+      fullPage: !dialog,
       animations: "disabled",
     })
     await context.close()

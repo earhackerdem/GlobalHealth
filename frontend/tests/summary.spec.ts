@@ -566,9 +566,7 @@ test("retyping a sensitive medicine keeps it marked, and a marked row needs a na
   const dialog = page.getByRole("dialog")
   const first = dialog.getByRole("group", { name: "Medicina 1" })
   await first.getByRole("button", { name: "Quitar medicina" }).click()
-  await dialog
-    .getByRole("button", { name: "+ Agregar otra medicina" })
-    .click()
+  await dialog.getByRole("button", { name: "+ Agregar otra medicina" }).click()
   const added = dialog.getByRole("group", { name: "Medicina 2" })
   const name = added.getByLabel("Medicina", { exact: true })
   await name.fill("Ibuprofeno")

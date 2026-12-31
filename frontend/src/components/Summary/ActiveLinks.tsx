@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Loader2 } from "lucide-react"
+import { useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { SummaryService } from "@/client"
-import { LoadingButton } from "@/components/ui/loading-button"
+import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
@@ -21,6 +23,71 @@ const when = (date: Date) =>
     minute: "2-digit",
   })
 
+/** With seconds: links made in the same minute must not read the same. */
+const createdAt = (date: Date) =>
+  date.toLocaleString("es-MX", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  })
+
+/** One link. It keeps its own request, so a second press sends nothing, and it
+ * stays focusable while sending (aria-disabled, D20). */
+function LinkRow({
+  id,
+  created,
+  expires,
+  onRevoked,
+}: {
+  id: string
+  created: Date
+  expires: Date
+  onRevoked: (id: string, button: HTMLButtonElement | null) => void
+}) {
+  const { t } = useTranslation("summary")
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const button = useRef<HTMLButtonElement>(null)
+  const revoke = useMutation({
+    mutationFn: () => SummaryService.revokeShare({ path: { id } }),
+    onSuccess: () => {
+      showSuccessToast(t("share.links.revoked"))
+      onRevoked(id, button.current)
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+  const sending = revoke.isPending || revoke.isSuccess
+
+  return (
+    <li className="flex items-center justify-between gap-3 text-sm">
+      <span>
+        {t("share.links.item", {
+          created: createdAt(created),
+          expires: when(expires),
+        })}
+      </span>
+      <Button
+        ref={button}
+        type="button"
+        variant="outline"
+        size="sm"
+        className="aria-disabled:opacity-50"
+        aria-disabled={sending || undefined}
+        aria-label={t("share.links.revokeLabel", {
+          created: createdAt(created),
+        })}
+        onClick={() => {
+          if (!sending) revoke.mutate()
+        }}
+      >
+        {sending && <Loader2 aria-hidden="true" className="animate-spin" />}
+        {t("share.links.revoke")}
+      </Button>
+    </li>
+  )
+}
+
 /** The patient's links that still open, each with a way to turn it off. */
 export default function ActiveLinks({
   onRevoked,
@@ -29,22 +96,19 @@ export default function ActiveLinks({
 }) {
   const { t } = useTranslation("summary")
   const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const heading = useRef<HTMLHeadingElement>(null)
 
-  const { data } = useQuery({
+  const { data, isError, isFetching, refetch } = useQuery({
     queryKey: ["summary-shares"],
     queryFn: async () => (await SummaryService.readShares()).data,
   })
 
-  const revoke = useMutation({
-    mutationFn: (id: string) => SummaryService.revokeShare({ path: { id } }),
-    onSuccess: (_, id) => {
-      showSuccessToast(t("share.links.revoked"))
-      onRevoked?.(id)
-      return queryClient.invalidateQueries({ queryKey: ["summary-shares"] })
-    },
-    onError: handleError.bind(showErrorToast),
-  })
+  const revoked = (id: string, button: HTMLButtonElement | null) => {
+    // The row is about to go: take its focus before it falls to <body>.
+    if (document.activeElement === button) heading.current?.focus()
+    onRevoked?.(id)
+    void queryClient.invalidateQueries({ queryKey: ["summary-shares"] })
+  }
 
   const now = Date.now()
   const active = (data?.data ?? [])
@@ -59,14 +123,39 @@ export default function ActiveLinks({
     })
     .filter((link) => link.expires.getTime() > now)
 
+  // «None» is a claim about who can read the record: only a list that was
+  // actually read may make it.
   return (
     <section
       data-seccion="enlaces-activos"
       className="flex flex-col gap-2 border-t pt-4"
     >
-      <h3 className="text-sm font-semibold">{t("share.links.title")}</h3>
+      <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold">
+        {t("share.links.title")}
+      </h3>
+      {isError && (
+        <div role="alert" className="flex flex-col items-start gap-2 text-sm">
+          <p>{t("share.links.error")}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-disabled={isFetching || undefined}
+            className="aria-disabled:opacity-50"
+            onClick={() => {
+              if (!isFetching) void refetch()
+            }}
+          >
+            {t("share.links.retry")}
+          </Button>
+        </div>
+      )}
       {active.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("share.links.none")}</p>
+        !isError && (
+          <p className="text-sm text-muted-foreground">
+            {t(data ? "share.links.none" : "share.links.loading")}
+          </p>
+        )
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
@@ -74,29 +163,7 @@ export default function ActiveLinks({
           </p>
           <ul className="flex flex-col gap-2">
             {active.map((link) => (
-              <li
-                key={link.id}
-                className="flex items-center justify-between gap-3 text-sm"
-              >
-                <span>
-                  {t("share.links.item", {
-                    created: when(link.created),
-                    expires: when(link.expires),
-                  })}
-                </span>
-                <LoadingButton
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  loading={revoke.isPending && revoke.variables === link.id}
-                  aria-label={t("share.links.revokeLabel", {
-                    created: when(link.created),
-                  })}
-                  onClick={() => revoke.mutate(link.id)}
-                >
-                  {t("share.links.revoke")}
-                </LoadingButton>
-              </li>
+              <LinkRow key={link.id} {...link} onRevoked={revoked} />
             ))}
           </ul>
         </>

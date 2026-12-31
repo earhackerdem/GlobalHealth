@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { X } from "lucide-react"
-import type { ReactNode } from "react"
+import { type ReactNode, useRef } from "react"
 import { useFieldArray, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
@@ -45,7 +45,8 @@ export const prescriptionFormSchema = z.object({
         const hasData =
           m.dose.trim().length > 0 ||
           m.frequency.trim().length > 0 ||
-          m.route.trim().length > 0
+          m.route.trim().length > 0 ||
+          m.sensitive
         if (m.name.trim().length === 0 && hasData) {
           ctx.addIssue({
             code: "custom",
@@ -73,6 +74,8 @@ export const emptyMedicineRow = {
   route: "",
   sensitive: false,
 }
+
+const sameName = (name: string) => name.trim().toLocaleLowerCase("es-MX")
 
 /** Rows with a name become the API payload; blanks map to null, never "".
  * Named-but-incomplete is the only silent-drop case left: a FULLY empty row
@@ -126,6 +129,29 @@ const PrescriptionForm = ({
     control: form.control,
     name: "medicines",
   })
+
+  // A medicine this prescription already had marked stays marked when its row
+  // is removed and typed again: the form sends the flag, so the API cannot
+  // inherit it. `auto` holds the rows ticked this way; a tick or untick by the
+  // patient takes the row out of it for good.
+  const marked = new Set(
+    defaultValues.medicines
+      .filter((m) => m.sensitive)
+      .map((m) => sameName(m.name)),
+  )
+  const auto = useRef(new Set<string>())
+  const touched = useRef(new Set<string>())
+  const followName = (rowId: string, index: number, name: string) => {
+    if (touched.current.has(rowId)) return
+    const path = `medicines.${index}.sensitive` as const
+    if (marked.has(sameName(name))) {
+      if (form.getValues(path)) return
+      auto.current.add(rowId)
+      form.setValue(path, true)
+    } else if (auto.current.delete(rowId)) {
+      form.setValue(path, false)
+    }
+  }
 
   const medicinesError =
     form.formState.errors.medicines?.root?.message ??
@@ -192,7 +218,14 @@ const PrescriptionForm = ({
                           {t("prescriptionForm.medicineName")}
                         </FormLabel>
                         <FormControl>
-                          <Input type="text" {...field} />
+                          <Input
+                            type="text"
+                            {...field}
+                            onChange={(event) => {
+                              field.onChange(event)
+                              followName(row.id, index, event.target.value)
+                            }}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -252,9 +285,10 @@ const PrescriptionForm = ({
                           <Checkbox
                             id={`${row.id}-sensitive`}
                             checked={field.value}
-                            onCheckedChange={(checked) =>
+                            onCheckedChange={(checked) => {
+                              touched.current.add(row.id)
                               field.onChange(checked === true)
-                            }
+                            }}
                             aria-describedby={`${row.id}-sensitive-hint`}
                             className="mt-0.5"
                           />
