@@ -22,7 +22,7 @@ function reviewLayer(url: string): string {
     ? "revision-resumen-compartido.json"
     : url.startsWith("/resumen")
       ? "revision.json"
-      : "revision-sexo-cancer.json"
+      : "revision-perfil-sexo-obligatorio-cancer.json"
   return execFileSync(
     "python3",
     [
