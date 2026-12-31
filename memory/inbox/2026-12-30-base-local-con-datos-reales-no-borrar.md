@@ -1,5 +1,6 @@
 ---
 date: 2026-12-30
+status: open
 ---
 
 **La base local tiene datos reales** (Earvin Saúl Pérez Ramos, 2026-12-30): tratarla como persistente.
