@@ -18,3 +18,5 @@ memoria: tras responder una pregunta de una sola vez (el sexo), no vuelve a sali
    del JSON declara su ruta).
 2. En el mismo botón, «reiniciar datos simulados».
 3. Solo existe en modo mock: la capa nunca entra en un build de producción.
+
+4. Lo que vive dentro de un formulario (aquí «Cáncer», tras pulsar «Agregar») también debe poder abrirse desde el botón.
