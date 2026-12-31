@@ -432,10 +432,10 @@ test("the only way to share is a link: no PDF option", async ({
   request,
 }) => {
   await patientWithSummary(page, request)
-  await expect(page.getByText("PDF")).toHaveCount(0)
   await expect(
     page.getByRole("button", { name: "Compartir con mi médico" }),
   ).toBeVisible()
+  await expect(page.getByText("PDF")).toHaveCount(0)
 })
 
 test("a medicine marked sensitive in the prescription form can be left out", async ({
@@ -453,24 +453,136 @@ test("a medicine marked sensitive in the prescription form can be left out", asy
   await dialog.getByRole("button", { name: "Guardar receta" }).click()
   await expect(dialog).not.toBeVisible()
 
-  // Editing keeps the mark.
+  // Saving an edit keeps the mark: the link below still offers to leave it out.
   const row = page.getByRole("row").filter({ hasText: "Clonazepam" })
   await row.getByRole("button", { name: "Abrir menú de acciones" }).click()
   await page.getByRole("menuitem", { name: "Editar registro" }).click()
   await page.getByRole("button", { name: "Sí, editar" }).click()
   await expect(page.getByRole("dialog").getByLabel("Sensible")).toBeChecked()
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Cancelar" })
-    .click()
+  await dialog.getByLabel("Dosis e indicación").fill("1 mg en la noche")
+  await dialog.getByRole("button", { name: "Guardar receta" }).click()
+  await expect(dialog).not.toBeVisible()
 
   await page.goto("/resumen")
-  await leaveOut(page, "Clonazepam 0.5 mg en la noche")
+  await leaveOut(page, "Clonazepam 1 mg en la noche")
   const url = await generate(page)
   const opened = await request.post(`${API}/shared/open`, {
     data: { token: new URL(url).hash.slice(1) },
   })
   expect(JSON.stringify(await opened.json())).not.toContain("Clonazepam")
+})
+
+const SHARES = "**/api/v1/summary/shares"
+
+test("a list of links that cannot be read is not shown as empty", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  let fail = true
+  await page.route(SHARES, (route) =>
+    fail ? route.fulfill({ status: 500, json: {} }) : route.continue(),
+  )
+  await page.reload()
+  const none = page.getByText("No tienes enlaces activos.")
+  await expect(page.getByText("Cargando tus enlaces…")).toBeVisible()
+  await expect(none).toHaveCount(0)
+  await expect(
+    page.getByText("No pudimos revisar tus enlaces activos."),
+  ).toBeVisible({ timeout: 15_000 })
+  await expect(none).toHaveCount(0)
+  fail = false
+  await page.getByRole("button", { name: "Reintentar" }).click()
+  await expect(none).toBeVisible()
+})
+
+test("links made in the same minute can be told apart", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  const now = new Date()
+  now.setUTCSeconds(0, 0)
+  const link = (id: string, seconds: number) => ({
+    id,
+    created_at: new Date(now.getTime() + seconds * 1000).toISOString(),
+    revoked_at: null,
+  })
+  await page.route(SHARES, (route) =>
+    route.fulfill({
+      json: { data: [link("b", 40), link("a", 10)], count: 2 },
+    }),
+  )
+  await page.reload()
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
+  await expect(turnOff).toHaveCount(2)
+  const names = await turnOff.evaluateAll((buttons) =>
+    buttons.map((button) => button.getAttribute("aria-label")),
+  )
+  expect(new Set(names).size).toBe(2)
+})
+
+test("turning a link off with the keyboard keeps the focus in the list", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await generate(page)
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
+  await turnOff.focus()
+  await page.keyboard.press("Enter")
+  await expect(turnOff).toHaveCount(0)
+  await expect(
+    page.getByRole("heading", { name: "Enlaces activos" }),
+  ).toBeFocused()
+})
+
+test("the new link is shown without waiting for the list", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await expect(page.getByText("No tienes enlaces activos.")).toBeVisible()
+  // The list never answers from here on.
+  await page.route(SHARES, () => {})
+  await generate(page)
+  await expect(page.getByText("Tu enlace está listo")).toBeVisible()
+})
+
+test("retyping a sensitive medicine keeps it marked, and a marked row needs a name", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await page.goto("/expediente")
+  const row = page.getByRole("row").filter({ hasText: "Sertralina" })
+  await row.getByRole("button", { name: "Abrir menú de acciones" }).click()
+  await page.getByRole("menuitem", { name: "Editar registro" }).click()
+  await page.getByRole("button", { name: "Sí, editar" }).click()
+  const dialog = page.getByRole("dialog")
+  const first = dialog.getByRole("group", { name: "Medicina 1" })
+  await first.getByRole("button", { name: "Quitar medicina" }).click()
+  await dialog
+    .getByRole("button", { name: "+ Agregar otra medicina" })
+    .click()
+  const added = dialog.getByRole("group", { name: "Medicina 2" })
+  const name = added.getByLabel("Medicina", { exact: true })
+  await name.fill("Ibuprofeno")
+  await expect(added.getByLabel("Sensible")).not.toBeChecked()
+  await name.fill("sertralina")
+  await expect(added.getByLabel("Sensible")).toBeChecked()
+
+  await name.fill("")
+  await expect(added.getByLabel("Sensible")).not.toBeChecked()
+  await added.getByLabel("Sensible").check()
+  await dialog.getByRole("button", { name: "Guardar receta" }).click()
+  await expect(
+    dialog.getByText("Agrega el nombre de la medicina."),
+  ).toBeVisible()
 })
 
 test("the QR code is the generated link", async ({ page, request }) => {
