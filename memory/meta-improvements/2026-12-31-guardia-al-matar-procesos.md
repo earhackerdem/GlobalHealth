@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-31
 ---
 # Guardián antes de matar procesos
@@ -14,3 +14,5 @@ reiniciaron todos los VS Code y navegadores de Earvin Saúl Pérez Ramos (author
 `%job`. El mensaje de bloqueo indica el camino: listar (`pgrep -fl`), revisar, matar por PID.
 
 **Límite:** no ve un script que mate por dentro, ni comprueba que el PID literal sea el correcto.
+
+**Veredicto (2026-12-31, Earvin Saúl Pérez Ramos):** va a nivel de harness, no en la configuración personal del equipo. Después del PR #31 y antes del producto.
