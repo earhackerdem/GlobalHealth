@@ -12,3 +12,5 @@ usuarios reales.
 `pre-release` se permite reescribir migraciones (una línea base), romper la API y no escribir backfills; en
 `released`, migraciones solo hacia adelante y expand–contract. El paso a `released` lo decide una persona. Es
 independiente de `track` (mvp | quality), que decide cuánta prueba se exige.
+
+**Estado 2026-12-31:** implementada y mergeada en el harness (PR #29 y #30). Pasa a `applied` en el PR del `make harness-update` que la traiga.

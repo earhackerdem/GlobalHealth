@@ -11,3 +11,5 @@ revisado el mismo día): actualizar no basta.
 
 **Where it lives:** template `earhackerdem/harness`, `.agents/skills/epe-2-plan/SKILL.md`: con frontend real, el mock
 es la pantalla con la red simulada; el HTML suelto solo antes de que exista frontend.
+
+**Estado 2026-12-31:** implementada y mergeada en el harness (PR #29 y #30). Pasa a `applied` en el PR del `make harness-update` que la traiga.
