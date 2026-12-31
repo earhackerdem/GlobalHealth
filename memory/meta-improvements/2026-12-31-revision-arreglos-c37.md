@@ -1,6 +1,6 @@
 ---
 date: 2026-12-31
-status: proposed
+status: accepted
 ---
 Corregir en el harness los falsos positivos y los huecos de la etapa de la base (C-37, commit `3004198`, 0.8.1).
 
@@ -22,4 +22,5 @@ ronda). `check.sh` de C-37: 170 ok, 0 mal. Sondeo de `destroys_data` y `CLEARS_A
 
 **Límite:** no se probó una sesión en vivo ni el `pre-commit` en un repo temporal fuera de `check.sh`.
 
-**Where it lives:** pendiente del visto bueno de Earvin Saúl Pérez Ramos (author).
+**Where it lives:** aceptado por Earvin Saúl Pérez Ramos (author) el 2026-12-31; en earhackerdem/harness#32 (C-39, 0.9.0).
+La exención de merges y las frases repetidas quedaron fuera. Pasa a `applied` en el PR de `make harness-update`.

@@ -16,3 +16,5 @@ reiniciaron todos los VS Code y navegadores de Earvin Saúl Pérez Ramos (author
 **Límite:** no ve un script que mate por dentro, ni comprueba que el PID literal sea el correcto.
 
 **Veredicto (2026-12-31, Earvin Saúl Pérez Ramos):** va a nivel de harness, no en la configuración personal del equipo. Después del PR #31 y antes del producto.
+
+**Where it lives:** earhackerdem/harness#32 (C-39, 0.9.0). Pasa a `applied` en el PR de `make harness-update`.
