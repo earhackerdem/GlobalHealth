@@ -153,7 +153,7 @@ export type ChronicHistoryContent = {
     /**
      * Condition
      */
-    condition?: 'type2_diabetes' | 'hypertension' | 'asthma' | 'hypothyroidism' | 'high_cholesterol' | 'copd' | 'arthritis' | 'epilepsy' | 'depression' | 'anxiety' | 'bipolar_disorder' | 'substance_use' | 'other' | null;
+    condition?: 'type2_diabetes' | 'hypertension' | 'asthma' | 'hypothyroidism' | 'high_cholesterol' | 'copd' | 'arthritis' | 'epilepsy' | 'cancer' | 'depression' | 'anxiety' | 'bipolar_disorder' | 'substance_use' | 'other' | null;
     /**
      * Other Text
      */
@@ -215,7 +215,7 @@ export type ChronicHistoryEntry = {
     /**
      * Condition
      */
-    condition?: 'type2_diabetes' | 'hypertension' | 'asthma' | 'hypothyroidism' | 'high_cholesterol' | 'copd' | 'arthritis' | 'epilepsy' | 'depression' | 'anxiety' | 'bipolar_disorder' | 'substance_use' | 'other' | null;
+    condition?: 'type2_diabetes' | 'hypertension' | 'asthma' | 'hypothyroidism' | 'high_cholesterol' | 'copd' | 'arthritis' | 'epilepsy' | 'cancer' | 'depression' | 'anxiety' | 'bipolar_disorder' | 'substance_use' | 'other' | null;
     /**
      * Other Text
      */
@@ -1299,7 +1299,7 @@ export type SummaryChronicEntry = {
     /**
      * Condition
      */
-    condition: 'type2_diabetes' | 'hypertension' | 'asthma' | 'hypothyroidism' | 'high_cholesterol' | 'copd' | 'arthritis' | 'epilepsy' | 'depression' | 'anxiety' | 'bipolar_disorder' | 'substance_use' | 'other' | null;
+    condition: 'type2_diabetes' | 'hypertension' | 'asthma' | 'hypothyroidism' | 'high_cholesterol' | 'copd' | 'arthritis' | 'epilepsy' | 'cancer' | 'depression' | 'anxiety' | 'bipolar_disorder' | 'substance_use' | 'other' | null;
     /**
      * Other Text
      */

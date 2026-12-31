@@ -8,10 +8,28 @@ import { issue, mentionedTexts, openToken, revoke } from "./shared"
 
 const api = (path: string) => `*/api/v1${path}`
 
+// The mock starts as an account that never said its sex, so the question can be
+// reviewed; the answer stays until the dev server restarts.
+const profile: typeof f.profile = { ...f.profile, sex: null }
+
 export const handlers = [
   http.get(api("/users/me"), () => HttpResponse.json(f.user)),
   http.get(api("/consent/"), () => HttpResponse.json(f.consent)),
-  http.get(api("/profile"), () => HttpResponse.json(f.profile)),
+  http.get(api("/profile"), () => HttpResponse.json(profile)),
+  http.put(api("/profile"), async ({ request }) => {
+    Object.assign(profile, await request.json())
+    return HttpResponse.json(profile)
+  }),
+  http.post(api("/profile/history"), async ({ request }) => {
+    const entry = {
+      ...((await request.json()) as object),
+      id: crypto.randomUUID(),
+      created_at: new Date().toISOString(),
+    } as (typeof f.history.data)[number]
+    f.history.data.push(entry)
+    f.history.count = f.history.data.length
+    return HttpResponse.json(entry, { status: 201 })
+  }),
   http.get(api("/profile/family-history"), () =>
     HttpResponse.json(f.familyHistory),
   ),

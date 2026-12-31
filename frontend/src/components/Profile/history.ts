@@ -76,6 +76,7 @@ export const CHRONIC_CONDITIONS = [
   "copd",
   "arthritis",
   "epilepsy",
+  "cancer",
 ] as const satisfies readonly NonNullable<ChronicEntry["condition"]>[]
 
 export const CHRONIC_SENSITIVE_CONDITIONS = [
@@ -98,9 +99,13 @@ export function sensitiveByDefault(condition: string | null | undefined) {
 /** A chronic entry's name: the catalog label, or the patient's own text for "Otra". */
 export function chronicTitle(entry: ChronicEntry, t: TFunction): string {
   if (entry.condition === "other" && entry.other_text) return entry.other_text
-  return entry.condition
+  const label = entry.condition
     ? t(`profile:history.options.chronicCondition.${entry.condition}`)
     : ""
+  // "Cáncer: mama": the catalog name plus the patient's "¿De qué?".
+  return entry.condition === "cancer" && entry.other_text
+    ? `${label}: ${entry.other_text}`
+    : label
 }
 
 export const STAGES: readonly Stage[] = [

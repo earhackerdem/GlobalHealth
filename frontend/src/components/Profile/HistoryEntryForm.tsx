@@ -214,6 +214,10 @@ function whenKeys(section: HistorySection, values: Values): WhenKey[] {
   return keys
 }
 
+/** The chronic conditions that need the patient's own words. */
+const asksOtherText = (condition: string | undefined) =>
+  condition === "other" || condition === "cancer"
+
 /** Which keys the current values actually send (a detail only after "Sí"). */
 function activeKeys(section: HistorySection, values: Values): string[] {
   const keys: string[] = []
@@ -225,7 +229,7 @@ function activeKeys(section: HistorySection, values: Values): string[] {
     }
     if (field.kind === "chronicCondition") {
       keys.push("condition")
-      if (values.condition === "other") keys.push("other_text")
+      if (asksOtherText(values.condition)) keys.push("other_text")
       continue
     }
     keys.push(field.key)
@@ -430,6 +434,10 @@ function HistoryEntryForm({
       fail({ other_text: t(`history.validation.${section}`) })
       return
     }
+    if (body.condition === "cancer" && !body.other_text) {
+      fail({ other_text: t("history.validation.cancer") })
+      return
+    }
     if (whenError) {
       fail(whenError)
       return
@@ -495,13 +503,18 @@ function HistoryEntryForm({
       label: t(`history.options.chronicCondition.${condition}`),
     })
     return (
-      <div key="condition" className="grid gap-2">
+      <div
+        key="condition"
+        className="grid gap-2"
+        data-seccion="cancer"
+        data-titulo="Cáncer con «¿De qué?» (CX-1, CX-2)"
+      >
         <span className="text-sm font-medium" aria-hidden="true">
           {label} <span className="text-destructive">*</span>
         </span>
         {/* Nothing chosen: the error sits under the label, where the focus lands,
             not 13 options below (off-screen on a phone). With "Otra", under its text. */}
-        {values.condition !== "other" && fieldError("condition")}
+        {!asksOtherText(values.condition) && fieldError("condition")}
         <ChipGroup
           label={label}
           showLabel={false}
@@ -520,7 +533,9 @@ function HistoryEntryForm({
         />
         {values.condition === "other" &&
           textField("other_text", t("history.fields.chronicOtherText"))}
-        {values.condition === "other" && fieldError("condition")}
+        {values.condition === "cancer" &&
+          textField("other_text", t("history.fields.cancerKind"), true)}
+        {asksOtherText(values.condition) && fieldError("condition")}
       </div>
     )
   }

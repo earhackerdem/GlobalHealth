@@ -1,0 +1,32 @@
+{
+  "slug": "perfil-sexo-obligatorio-cancer",
+  "version": 1,
+  "cambios": "Pregunta obligatoria del sexo antes de cualquier pantalla (salvo Ajustes) y «Cáncer» con «¿De qué?» en Enfermedades crónicas.",
+  "codigo": [
+    "frontend/src/components/Profile/SexGate.tsx",
+    "frontend/src/routes/_layout.tsx",
+    "frontend/src/components/Profile/EditBasicData.tsx",
+    "frontend/src/components/Profile/OnboardingWizard.tsx",
+    "frontend/src/components/Profile/HistoryEntryForm.tsx",
+    "frontend/src/components/Profile/history.ts",
+    "frontend/src/locales/es-MX/profile.json"
+  ],
+  "ruta": "/perfil/cronicas",
+  "secciones": [
+    {
+      "id": "sexo",
+      "titulo": "Pregunta del sexo (SX-1, SX-2)",
+      "tipo": "proceso"
+    },
+    {
+      "id": "editar-datos",
+      "titulo": "Editar datos básicos: solo Mujer u Hombre (SX-4)",
+      "tipo": "proceso"
+    },
+    {
+      "id": "cancer",
+      "titulo": "Cáncer con «¿De qué?» (CX-1, CX-2)",
+      "tipo": "proceso"
+    }
+  ]
+}
