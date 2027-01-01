@@ -1,11 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { X } from "lucide-react"
-import { type ReactNode, useRef } from "react"
+import { type ReactNode, useRef, useState } from "react"
 import { useFieldArray, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
 import type { HealthRecordMedicineCreate } from "@/client"
+import { mentions } from "@/components/Summary/mentions"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DialogClose, DialogFooter } from "@/components/ui/dialog"
@@ -75,8 +76,6 @@ export const emptyMedicineRow = {
   sensitive: false,
 }
 
-const sameName = (name: string) => name.trim().toLocaleLowerCase("es-MX")
-
 /** Rows with a name become the API payload; blanks map to null, never "".
  * Named-but-incomplete is the only silent-drop case left: a FULLY empty row
  * (the "minimum one row" placeholder) — rows with data and no name are a
@@ -132,19 +131,30 @@ const PrescriptionForm = ({
 
   // A medicine this prescription already had marked stays marked when its row
   // is removed and typed again: the form sends the flag, so the API cannot
-  // inherit it. `auto` holds the rows ticked this way; a tick or untick by the
-  // patient takes the row out of it for good.
-  const marked = new Set(
-    defaultValues.medicines
-      .filter((m) => m.sensitive)
-      .map((m) => sameName(m.name)),
-  )
+  // inherit it. Names match as the API matches them (either one naming the
+  // other). `auto` holds the rows ticked this way; `touched`, the rows the
+  // patient decided on: a tick, an untick, or an unmarked namesake saved so.
+  const marked = defaultValues.medicines
+    .filter((m) => m.sensitive)
+    .map((m) => m.name)
+  const isMarked = (name: string) =>
+    marked.some((other) => mentions(name, [other]) || mentions(other, [name]))
   const auto = useRef(new Set<string>())
-  const touched = useRef(new Set<string>())
+  const [touched] = useState(
+    () =>
+      new Set(
+        fields
+          .filter((_, index) => {
+            const m = defaultValues.medicines[index]
+            return !m?.sensitive && isMarked(m?.name ?? "")
+          })
+          .map((row) => row.id),
+      ),
+  )
   const followName = (rowId: string, index: number, name: string) => {
-    if (touched.current.has(rowId)) return
+    if (touched.has(rowId)) return
     const path = `medicines.${index}.sensitive` as const
-    if (marked.has(sameName(name))) {
+    if (isMarked(name)) {
       if (form.getValues(path)) return
       auto.current.add(rowId)
       form.setValue(path, true)
@@ -286,7 +296,7 @@ const PrescriptionForm = ({
                             id={`${row.id}-sensitive`}
                             checked={field.value}
                             onCheckedChange={(checked) => {
-                              touched.current.add(row.id)
+                              touched.add(row.id)
                               field.onChange(checked === true)
                             }}
                             aria-describedby={`${row.id}-sensitive-hint`}

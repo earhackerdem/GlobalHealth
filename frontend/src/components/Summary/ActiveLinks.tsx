@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader2 } from "lucide-react"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { SummaryService } from "@/client"
@@ -98,7 +98,11 @@ export default function ActiveLinks({
   const queryClient = useQueryClient()
   const heading = useRef<HTMLHeadingElement>(null)
 
-  const { data, isError, isFetching, refetch } = useQuery({
+  // Kept apart from the list: a link just turned off must leave even if the
+  // list cannot be read again.
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set())
+
+  const { data, isError, isFetching, fetchStatus, refetch } = useQuery({
     queryKey: ["summary-shares"],
     queryFn: async () => (await SummaryService.readShares()).data,
   })
@@ -106,13 +110,14 @@ export default function ActiveLinks({
   const revoked = (id: string, button: HTMLButtonElement | null) => {
     // The row is about to go: take its focus before it falls to <body>.
     if (document.activeElement === button) heading.current?.focus()
+    setOff((ids) => new Set(ids).add(id))
     onRevoked?.(id)
     void queryClient.invalidateQueries({ queryKey: ["summary-shares"] })
   }
 
   const now = Date.now()
   const active = (data?.data ?? [])
-    .filter((link) => !link.revoked_at)
+    .filter((link) => !link.revoked_at && !off.has(link.id))
     .map((link) => {
       const created = utc(link.created_at)
       return {
@@ -124,7 +129,7 @@ export default function ActiveLinks({
     .filter((link) => link.expires.getTime() > now)
 
   // «None» is a claim about who can read the record: only a list that was
-  // actually read may make it.
+  // actually read may make it, and not while it is being read again.
   return (
     <section
       data-seccion="enlaces-activos"
@@ -143,7 +148,10 @@ export default function ActiveLinks({
             aria-disabled={isFetching || undefined}
             className="aria-disabled:opacity-50"
             onClick={() => {
-              if (!isFetching) void refetch()
+              if (isFetching) return
+              // This button goes away while the list is read again.
+              heading.current?.focus()
+              void refetch()
             }}
           >
             {t("share.links.retry")}
@@ -153,7 +161,11 @@ export default function ActiveLinks({
       {active.length === 0 ? (
         !isError && (
           <p className="text-sm text-muted-foreground">
-            {t(data ? "share.links.none" : "share.links.loading")}
+            {t(
+              data && fetchStatus === "idle"
+                ? "share.links.none"
+                : "share.links.loading",
+            )}
           </p>
         )
       ) : (

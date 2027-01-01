@@ -61,8 +61,12 @@ export function ShareCard({
       ).data,
     // Not returned: the URL of a link that is already live must not wait for
     // the list to be read again.
+    // A read still in flight may predate the link: drop it and read again.
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["summary-shares"] })
+      const queryKey = ["summary-shares"]
+      void queryClient
+        .cancelQueries({ queryKey })
+        .then(() => queryClient.invalidateQueries({ queryKey }))
     },
     onError: (error) => {
       if (!mentionedTexts(error)) handleError.call(showErrorToast, error)
