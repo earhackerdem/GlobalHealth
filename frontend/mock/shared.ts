@@ -7,12 +7,14 @@ import type { SharedSummaryPublic } from "../src/client"
 import { mentions } from "../src/components/Summary/mentions"
 import * as f from "./fixtures"
 
-const activeMedicines = f.healthRecords.data
-  .filter((record) => !record.archived)
-  .sort((a, b) => b.occurred_on.localeCompare(a.occurred_on))
-  .flatMap((record) =>
-    record.medicines.map((medicine) => ({ record, medicine })),
-  )
+// Read on every use: prescriptions are added and edited while the mock runs.
+const activeMedicines = () =>
+  f.healthRecords.data
+    .filter((record) => !record.archived)
+    .sort((a, b) => b.occurred_on.localeCompare(a.occurred_on))
+    .flatMap((record) =>
+      record.medicines.map((medicine) => ({ record, medicine })),
+    )
 
 const chronic = f.history.data.filter((entry) => entry.section === "chronic")
 
@@ -24,7 +26,7 @@ const issued = new Map<string, { id: string; exclude: string[] }>()
  * only for the sensitive condition of this patient). */
 function hiddenTerms(exclude: string[]): string[] {
   return [
-    ...activeMedicines
+    ...activeMedicines()
       .filter(({ medicine }) => exclude.includes(medicine.id))
       .map(({ medicine }) => medicine.name),
     ...chronic
@@ -68,7 +70,7 @@ export function mentionedTexts(exclude: string[]): string[] {
 /** Tokens to open by hand: /compartido#demo, #sin-sertralina, #vencido. */
 export const aliases: Record<string, string[]> = {
   demo: [],
-  "sin-sertralina": activeMedicines
+  "sin-sertralina": activeMedicines()
     .filter(({ medicine }) => medicine.name === "Sertralina")
     .map(({ medicine }) => medicine.id),
 }
@@ -97,7 +99,7 @@ export function openToken(token: string): SharedSummaryPublic | null {
 
 function build(exclude: string[]): SharedSummaryPublic["summary"] {
   const hidden = hiddenTerms(exclude)
-  const medicineNames = activeMedicines
+  const medicineNames = activeMedicines()
     .filter(({ medicine }) => exclude.includes(medicine.id))
     .map(({ medicine }) => medicine.name)
   return {
@@ -135,7 +137,7 @@ function build(exclude: string[]): SharedSummaryPublic["summary"] {
         since: entry.since ?? null,
         treatment: unlessMentions(entry.treatment, hidden),
       })),
-    medicines: activeMedicines
+    medicines: activeMedicines()
       .filter(({ medicine }) => !mentions(medicine.name, medicineNames))
       .map(({ record, medicine }) => ({
         name: medicine.name,

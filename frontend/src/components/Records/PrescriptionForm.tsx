@@ -1,12 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { X } from "lucide-react"
-import type { ReactNode } from "react"
+import { type ReactNode, useRef, useState } from "react"
 import { useFieldArray, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
 import type { HealthRecordMedicineCreate } from "@/client"
+import { mentions } from "@/components/Summary/mentions"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { DialogClose, DialogFooter } from "@/components/ui/dialog"
 import {
   Form,
@@ -17,6 +19,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { Textarea } from "@/components/ui/textarea"
 import i18n from "@/i18n"
@@ -26,6 +29,7 @@ const medicineSchema = z.object({
   dose: z.string(),
   frequency: z.string(),
   route: z.string(),
+  sensitive: z.boolean(),
 })
 
 export const prescriptionFormSchema = z.object({
@@ -42,7 +46,8 @@ export const prescriptionFormSchema = z.object({
         const hasData =
           m.dose.trim().length > 0 ||
           m.frequency.trim().length > 0 ||
-          m.route.trim().length > 0
+          m.route.trim().length > 0 ||
+          m.sensitive
         if (m.name.trim().length === 0 && hasData) {
           ctx.addIssue({
             code: "custom",
@@ -63,7 +68,13 @@ export const prescriptionFormSchema = z.object({
 
 export type PrescriptionFormData = z.infer<typeof prescriptionFormSchema>
 
-export const emptyMedicineRow = { name: "", dose: "", frequency: "", route: "" }
+export const emptyMedicineRow = {
+  name: "",
+  dose: "",
+  frequency: "",
+  route: "",
+  sensitive: false,
+}
 
 /** Rows with a name become the API payload; blanks map to null, never "".
  * Named-but-incomplete is the only silent-drop case left: a FULLY empty row
@@ -79,6 +90,7 @@ export function medicinesPayload(
       dose: m.dose.trim() || null,
       frequency: m.frequency.trim() || null,
       route: m.route.trim() || null,
+      sensitive: m.sensitive,
     }))
 }
 
@@ -117,13 +129,51 @@ const PrescriptionForm = ({
     name: "medicines",
   })
 
+  // A medicine this prescription already had marked stays marked when its row
+  // is removed and typed again: the form sends the flag, so the API cannot
+  // inherit it. Names match as the API matches them (either one naming the
+  // other). `auto` holds the rows ticked this way; `touched`, the rows the
+  // patient decided on: a tick, an untick, or an unmarked namesake saved so.
+  const marked = defaultValues.medicines
+    .filter((m) => m.sensitive)
+    .map((m) => m.name)
+  const isMarked = (name: string) =>
+    marked.some((other) => mentions(name, [other]) || mentions(other, [name]))
+  const auto = useRef(new Set<string>())
+  const [touched] = useState(
+    () =>
+      new Set(
+        fields
+          .filter((_, index) => {
+            const m = defaultValues.medicines[index]
+            return !m?.sensitive && isMarked(m?.name ?? "")
+          })
+          .map((row) => row.id),
+      ),
+  )
+  const followName = (rowId: string, index: number, name: string) => {
+    if (touched.has(rowId)) return
+    const path = `medicines.${index}.sensitive` as const
+    if (isMarked(name)) {
+      if (form.getValues(path)) return
+      auto.current.add(rowId)
+      form.setValue(path, true)
+    } else if (auto.current.delete(rowId)) {
+      form.setValue(path, false)
+    }
+  }
+
   const medicinesError =
     form.formState.errors.medicines?.root?.message ??
     form.formState.errors.medicines?.message
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <form
+        data-seccion="receta-formulario"
+        onSubmit={form.handleSubmit(onSubmit)}
+        noValidate
+      >
         <div className="grid gap-4 py-4">
           <FormField
             control={form.control}
@@ -178,7 +228,14 @@ const PrescriptionForm = ({
                           {t("prescriptionForm.medicineName")}
                         </FormLabel>
                         <FormControl>
-                          <Input type="text" {...field} />
+                          <Input
+                            type="text"
+                            {...field}
+                            onChange={(event) => {
+                              field.onChange(event)
+                              followName(row.id, index, event.target.value)
+                            }}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -226,6 +283,37 @@ const PrescriptionForm = ({
                           <Input type="text" {...field} />
                         </FormControl>
                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name={`medicines.${index}.sensitive`}
+                    render={({ field }) => (
+                      <FormItem className="flex items-start gap-2 sm:col-span-2">
+                        <FormControl>
+                          <Checkbox
+                            id={`${row.id}-sensitive`}
+                            checked={field.value}
+                            onCheckedChange={(checked) => {
+                              touched.add(row.id)
+                              field.onChange(checked === true)
+                            }}
+                            aria-describedby={`${row.id}-sensitive-hint`}
+                            className="mt-0.5"
+                          />
+                        </FormControl>
+                        <div className="grid gap-1">
+                          <Label htmlFor={`${row.id}-sensitive`}>
+                            {t("prescriptionForm.sensitive")}
+                          </Label>
+                          <p
+                            id={`${row.id}-sensitive-hint`}
+                            className="text-sm text-muted-foreground"
+                          >
+                            {t("prescriptionForm.sensitiveHint")}
+                          </p>
+                        </div>
                       </FormItem>
                     )}
                   />

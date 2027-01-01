@@ -57,7 +57,9 @@
     "removeMedicine": "Quitar medicina",
     "diagnosis": "Diagnóstico (opcional)",
     "notes": "Notas (opcional)",
-    "submit": "Guardar receta"
+    "submit": "Guardar receta",
+    "sensitive": "Sensible",
+    "sensitiveHint": "Tu médico la verá marcada como sensible, y podrás dejarla fuera de un enlace."
   },
   "archive": {
     "archive": "Archivar (tratamiento terminado)",
