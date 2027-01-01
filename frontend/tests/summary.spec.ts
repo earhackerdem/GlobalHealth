@@ -522,6 +522,8 @@ test("links made in the same minute can be told apart", async ({
     buttons.map((button) => button.getAttribute("aria-label")),
   )
   expect(new Set(names).size).toBe(2)
+  const rows = page.getByRole("listitem").filter({ has: turnOff })
+  expect(new Set(await rows.allInnerTexts()).size).toBe(2)
 })
 
 test("turning a link off with the keyboard keeps the focus in the list", async ({
@@ -541,6 +543,57 @@ test("turning a link off with the keyboard keeps the focus in the list", async (
   ).toBeFocused()
 })
 
+test("pressing twice turns a link off once", async ({ page, request }) => {
+  await patientWithSummary(page, request)
+  await generate(page)
+  let deletes = 0
+  await page.route("**/api/v1/summary/shares/*", async (route) => {
+    deletes += 1
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await route.continue()
+  })
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
+  await turnOff.focus()
+  await page.keyboard.press("Enter")
+  await expect(turnOff).toHaveAttribute("aria-disabled", "true")
+  await page.keyboard.press("Enter")
+  await expect(turnOff).toHaveCount(0)
+  expect(deletes).toBe(1)
+})
+
+test("retrying the list with the keyboard keeps the focus", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await page.route(SHARES, (route) => route.fulfill({ status: 500, json: {} }))
+  await page.reload()
+  const retry = page.getByRole("button", { name: "Reintentar" })
+  await expect(retry).toBeVisible({ timeout: 15_000 })
+  await retry.focus()
+  await page.keyboard.press("Enter")
+  await expect(
+    page.getByRole("heading", { name: "Enlaces activos" }),
+  ).toBeFocused()
+})
+
+test("a link turned off leaves the list even if it cannot be read again", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await generate(page)
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
+  await expect(turnOff).toHaveCount(1)
+  await page.route(SHARES, (route) => route.fulfill({ status: 500, json: {} }))
+  await turnOff.click()
+  await expect(turnOff).toHaveCount(0)
+})
+
 test("the new link is shown without waiting for the list", async ({
   page,
   request,
@@ -551,6 +604,32 @@ test("the new link is shown without waiting for the list", async ({
   await page.route(SHARES, () => {})
   await generate(page)
   await expect(page.getByText("Tu enlace está listo")).toBeVisible()
+  await expect(page.getByText("No tienes enlaces activos.")).toHaveCount(0)
+})
+
+test("a first read still in flight does not hide the link just made", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let reads = 0
+  // The first read answers late, with what was true before the link existed.
+  await page.route(SHARES, async (route) => {
+    reads += 1
+    if (reads > 1) return route.continue()
+    await held
+    await route.fulfill({ json: { data: [], count: 0 } }).catch(() => {})
+  })
+  await page.reload()
+  await generate(page)
+  release()
+  await expect(
+    page.getByRole("button", { name: /Desactivar el enlace creado/ }),
+  ).toHaveCount(1)
 })
 
 test("retyping a sensitive medicine keeps it marked, and a marked row needs a name", async ({
@@ -573,6 +652,9 @@ test("retyping a sensitive medicine keeps it marked, and a marked row needs a na
   await expect(added.getByLabel("Sensible")).not.toBeChecked()
   await name.fill("sertralina")
   await expect(added.getByLabel("Sensible")).toBeChecked()
+  // The same names the server would take as the same medicine.
+  await name.fill("Sertralina 50 mg")
+  await expect(added.getByLabel("Sensible")).toBeChecked()
 
   await name.fill("")
   await expect(added.getByLabel("Sensible")).not.toBeChecked()
@@ -581,6 +663,31 @@ test("retyping a sensitive medicine keeps it marked, and a marked row needs a na
   await expect(
     dialog.getByText("Agrega el nombre de la medicina."),
   ).toBeVisible()
+})
+
+test("editing an unmarked namesake does not mark it", async ({
+  page,
+  request,
+}) => {
+  const { create } = await patientWithSummary(page, request)
+  await create("/health-records/", {
+    record_type: "prescription",
+    occurred_on: "2026-04-01",
+    medicines: [
+      { name: "Clonazepam", dose: "2 mg", sensitive: true },
+      { name: "Clonazepam", dose: "0.5 mg" },
+    ],
+  })
+  await page.goto("/expediente")
+  const row = page.getByRole("row").filter({ hasText: "Clonazepam" })
+  await row.getByRole("button", { name: "Abrir menú de acciones" }).click()
+  await page.getByRole("menuitem", { name: "Editar registro" }).click()
+  await page.getByRole("button", { name: "Sí, editar" }).click()
+  const second = page.getByRole("dialog").getByRole("group", {
+    name: "Medicina 2",
+  })
+  await second.getByLabel("Medicina", { exact: true }).fill("Clonazepam ")
+  await expect(second.getByLabel("Sensible")).not.toBeChecked()
 })
 
 test("the QR code is the generated link", async ({ page, request }) => {
