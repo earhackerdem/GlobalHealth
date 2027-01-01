@@ -363,7 +363,7 @@ test("a left-out name in a shown field asks before creating the link", async ({
   expect(await links()).toBe(1)
 })
 
-test("changing the exclusions hides the link and offers to turn it off", async ({
+test("changing the exclusions hides the link but keeps it listed until turned off", async ({
   page,
   request,
 }) => {
@@ -373,21 +373,321 @@ test("changing the exclusions hides the link and offers to turn it off", async (
   const open = () => request.post(`${API}/shared/open`, { data: { token } })
   const copyButton = page.getByRole("button", { name: "Copiar enlace" })
   const qr = page.getByRole("img", { name: "Código QR del enlace" })
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
   await expect(copyButton).toBeVisible()
   await expect(qr).toBeVisible()
-  const notice = page.getByText("Tu enlace anterior sigue activo")
-  await expect(notice).not.toBeVisible()
+  await expect(turnOff).toHaveCount(1)
 
   await leaveOut(page, "Sertralina 50 mg")
   await expect(page.locator("body")).not.toContainText(url)
   await expect(copyButton).toHaveCount(0)
   await expect(qr).toHaveCount(0)
-  await expect(notice).toBeVisible()
+  await expect(turnOff).toHaveCount(1)
   expect((await open()).status()).toBe(200)
 
-  await page.getByRole("button", { name: "Desactivar enlace anterior" }).click()
-  await expect(notice).not.toBeVisible()
+  await turnOff.click()
+  await expect(page.getByText("No tienes enlaces activos.")).toBeVisible()
   expect((await open()).status()).toBe(404)
+})
+
+test("the active links are listed after a reload and each can be turned off", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  const first = await generate(page)
+  await expect(
+    page.getByRole("heading", { name: "Enlaces activos" }),
+  ).toBeVisible()
+  await page.reload()
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
+  await expect(turnOff).toHaveCount(1)
+
+  const second = await generate(page)
+  await expect(turnOff).toHaveCount(2)
+  const opens = (url: string) =>
+    request.post(`${API}/shared/open`, {
+      data: { token: new URL(url).hash.slice(1) },
+    })
+
+  // Turning off the one just made also hides its URL and QR.
+  await turnOff.first().click()
+  await expect(turnOff).toHaveCount(1)
+  await expect(
+    page.getByRole("img", { name: "Código QR del enlace" }),
+  ).toHaveCount(0)
+  const statuses = [
+    (await opens(first)).status(),
+    (await opens(second)).status(),
+  ]
+  expect(statuses.sort()).toEqual([200, 404])
+})
+
+test("the only way to share is a link: no PDF option", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await expect(
+    page.getByRole("button", { name: "Compartir con mi médico" }),
+  ).toBeVisible()
+  await expect(page.getByText("PDF")).toHaveCount(0)
+})
+
+test("a medicine marked sensitive in the prescription form can be left out", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await page.goto("/expediente")
+  await page.getByRole("button", { name: "Registrar receta" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Fecha de la receta").fill("2026-11-02")
+  await dialog.getByLabel("Medicina", { exact: true }).fill("Clonazepam")
+  await dialog.getByLabel("Dosis e indicación").fill("0.5 mg en la noche")
+  await dialog.getByLabel("Sensible").check()
+  await dialog.getByRole("button", { name: "Guardar receta" }).click()
+  await expect(dialog).not.toBeVisible()
+
+  // Saving an edit keeps the mark: the link below still offers to leave it out.
+  const row = page.getByRole("row").filter({ hasText: "Clonazepam" })
+  await row.getByRole("button", { name: "Abrir menú de acciones" }).click()
+  await page.getByRole("menuitem", { name: "Editar registro" }).click()
+  await page.getByRole("button", { name: "Sí, editar" }).click()
+  await expect(page.getByRole("dialog").getByLabel("Sensible")).toBeChecked()
+  await dialog.getByLabel("Dosis e indicación").fill("1 mg en la noche")
+  await dialog.getByRole("button", { name: "Guardar receta" }).click()
+  await expect(dialog).not.toBeVisible()
+
+  await page.goto("/resumen")
+  await leaveOut(page, "Clonazepam 1 mg en la noche")
+  const url = await generate(page)
+  const opened = await request.post(`${API}/shared/open`, {
+    data: { token: new URL(url).hash.slice(1) },
+  })
+  expect(JSON.stringify(await opened.json())).not.toContain("Clonazepam")
+})
+
+const SHARES = "**/api/v1/summary/shares"
+
+test("a list of links that cannot be read is not shown as empty", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  let fail = true
+  await page.route(SHARES, (route) =>
+    fail ? route.fulfill({ status: 500, json: {} }) : route.continue(),
+  )
+  await page.reload()
+  const none = page.getByText("No tienes enlaces activos.")
+  await expect(page.getByText("Cargando tus enlaces…")).toBeVisible()
+  await expect(none).toHaveCount(0)
+  await expect(
+    page.getByText("No pudimos revisar tus enlaces activos."),
+  ).toBeVisible({ timeout: 15_000 })
+  await expect(none).toHaveCount(0)
+  fail = false
+  await page.getByRole("button", { name: "Reintentar" }).click()
+  await expect(none).toBeVisible()
+})
+
+test("links made in the same minute can be told apart", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  const now = new Date()
+  now.setUTCSeconds(0, 0)
+  const link = (id: string, seconds: number) => ({
+    id,
+    created_at: new Date(now.getTime() + seconds * 1000).toISOString(),
+    revoked_at: null,
+  })
+  await page.route(SHARES, (route) =>
+    route.fulfill({
+      json: { data: [link("b", 40), link("a", 10)], count: 2 },
+    }),
+  )
+  await page.reload()
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
+  await expect(turnOff).toHaveCount(2)
+  const names = await turnOff.evaluateAll((buttons) =>
+    buttons.map((button) => button.getAttribute("aria-label")),
+  )
+  expect(new Set(names).size).toBe(2)
+  const rows = page.getByRole("listitem").filter({ has: turnOff })
+  expect(new Set(await rows.allInnerTexts()).size).toBe(2)
+})
+
+test("turning a link off with the keyboard keeps the focus in the list", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await generate(page)
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
+  await turnOff.focus()
+  await page.keyboard.press("Enter")
+  await expect(turnOff).toHaveCount(0)
+  await expect(
+    page.getByRole("heading", { name: "Enlaces activos" }),
+  ).toBeFocused()
+})
+
+test("pressing twice turns a link off once", async ({ page, request }) => {
+  await patientWithSummary(page, request)
+  await generate(page)
+  let deletes = 0
+  await page.route("**/api/v1/summary/shares/*", async (route) => {
+    deletes += 1
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await route.continue()
+  })
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
+  await turnOff.focus()
+  await page.keyboard.press("Enter")
+  await expect(turnOff).toHaveAttribute("aria-disabled", "true")
+  await page.keyboard.press("Enter")
+  await expect(turnOff).toHaveCount(0)
+  expect(deletes).toBe(1)
+})
+
+test("retrying the list with the keyboard keeps the focus", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await page.route(SHARES, (route) => route.fulfill({ status: 500, json: {} }))
+  await page.reload()
+  const retry = page.getByRole("button", { name: "Reintentar" })
+  await expect(retry).toBeVisible({ timeout: 15_000 })
+  await retry.focus()
+  await page.keyboard.press("Enter")
+  await expect(
+    page.getByRole("heading", { name: "Enlaces activos" }),
+  ).toBeFocused()
+})
+
+test("a link turned off leaves the list even if it cannot be read again", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await generate(page)
+  const turnOff = page.getByRole("button", {
+    name: /Desactivar el enlace creado/,
+  })
+  await expect(turnOff).toHaveCount(1)
+  await page.route(SHARES, (route) => route.fulfill({ status: 500, json: {} }))
+  await turnOff.click()
+  await expect(turnOff).toHaveCount(0)
+})
+
+test("the new link is shown without waiting for the list", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await expect(page.getByText("No tienes enlaces activos.")).toBeVisible()
+  // The list never answers from here on.
+  await page.route(SHARES, () => {})
+  await generate(page)
+  await expect(page.getByText("Tu enlace está listo")).toBeVisible()
+  await expect(page.getByText("No tienes enlaces activos.")).toHaveCount(0)
+})
+
+test("a first read still in flight does not hide the link just made", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let reads = 0
+  // The first read answers late, with what was true before the link existed.
+  await page.route(SHARES, async (route) => {
+    reads += 1
+    if (reads > 1) return route.continue()
+    await held
+    await route.fulfill({ json: { data: [], count: 0 } }).catch(() => {})
+  })
+  await page.reload()
+  await generate(page)
+  release()
+  await expect(
+    page.getByRole("button", { name: /Desactivar el enlace creado/ }),
+  ).toHaveCount(1)
+})
+
+test("retyping a sensitive medicine keeps it marked, and a marked row needs a name", async ({
+  page,
+  request,
+}) => {
+  await patientWithSummary(page, request)
+  await page.goto("/expediente")
+  const row = page.getByRole("row").filter({ hasText: "Sertralina" })
+  await row.getByRole("button", { name: "Abrir menú de acciones" }).click()
+  await page.getByRole("menuitem", { name: "Editar registro" }).click()
+  await page.getByRole("button", { name: "Sí, editar" }).click()
+  const dialog = page.getByRole("dialog")
+  const first = dialog.getByRole("group", { name: "Medicina 1" })
+  await first.getByRole("button", { name: "Quitar medicina" }).click()
+  await dialog.getByRole("button", { name: "+ Agregar otra medicina" }).click()
+  const added = dialog.getByRole("group", { name: "Medicina 2" })
+  const name = added.getByLabel("Medicina", { exact: true })
+  await name.fill("Ibuprofeno")
+  await expect(added.getByLabel("Sensible")).not.toBeChecked()
+  await name.fill("sertralina")
+  await expect(added.getByLabel("Sensible")).toBeChecked()
+  // The same names the server would take as the same medicine.
+  await name.fill("Sertralina 50 mg")
+  await expect(added.getByLabel("Sensible")).toBeChecked()
+
+  await name.fill("")
+  await expect(added.getByLabel("Sensible")).not.toBeChecked()
+  await added.getByLabel("Sensible").check()
+  await dialog.getByRole("button", { name: "Guardar receta" }).click()
+  await expect(
+    dialog.getByText("Agrega el nombre de la medicina."),
+  ).toBeVisible()
+})
+
+test("editing an unmarked namesake does not mark it", async ({
+  page,
+  request,
+}) => {
+  const { create } = await patientWithSummary(page, request)
+  await create("/health-records/", {
+    record_type: "prescription",
+    occurred_on: "2026-04-01",
+    medicines: [
+      { name: "Clonazepam", dose: "2 mg", sensitive: true },
+      { name: "Clonazepam", dose: "0.5 mg" },
+    ],
+  })
+  await page.goto("/expediente")
+  const row = page.getByRole("row").filter({ hasText: "Clonazepam" })
+  await row.getByRole("button", { name: "Abrir menú de acciones" }).click()
+  await page.getByRole("menuitem", { name: "Editar registro" }).click()
+  await page.getByRole("button", { name: "Sí, editar" }).click()
+  const second = page.getByRole("dialog").getByRole("group", {
+    name: "Medicina 2",
+  })
+  await second.getByLabel("Medicina", { exact: true }).fill("Clonazepam ")
+  await expect(second.getByLabel("Sensible")).not.toBeChecked()
 })
 
 test("the QR code is the generated link", async ({ page, request }) => {

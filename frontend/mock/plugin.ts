@@ -20,9 +20,11 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
 function reviewLayer(url: string): string {
   const file = url.startsWith("/compartido")
     ? "revision-resumen-compartido.json"
-    : url.startsWith("/resumen")
-      ? "revision.json"
-      : "revision-perfil-sexo-obligatorio-cancer.json"
+    : url.startsWith("/expediente")
+      ? "revision-expediente.json"
+      : url.startsWith("/resumen")
+        ? "revision.json"
+        : "revision-perfil-sexo-obligatorio-cancer.json"
   return execFileSync(
     "python3",
     [
