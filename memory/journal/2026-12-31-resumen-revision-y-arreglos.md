@@ -10,3 +10,4 @@ date: 2026-12-31
 - Pendiente de Saúl: renovar en el mock `/resumen` y `/expediente` (cambió su código). Segunda ronda sin hacer.
 - Segunda ronda en Opus, pedida por Saúl Pérez: 2 medios y 4 bajos sobre los arreglos de la primera (W1, X1 a medias;
   X2 y W3 introducidos). Aprobó los seis; aplicados con 6 casos en rojo antes: 99 passed. Sin revisión independiente.
+- Tercera ronda, pedida por Saúl Pérez: 4 bajos, sin retrocesos; quedan como deuda. El PDF pasa a cambio aparte (inbox).
