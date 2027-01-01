@@ -1,3 +1,7 @@
+---
+date: 2026-12-31
+status: open
+---
 # PDF del resumen para el médico (cambio aparte)
 
 2026-12-31 · Saúl Pérez (author): dejar el resumen sin opción PDF por ahora y hacer el PDF como su propio cambio.
