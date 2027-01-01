@@ -20,13 +20,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError, isConflictError } from "@/utils"
@@ -35,8 +28,6 @@ import FamilyHistoryFields, {
   type HistoryMap,
 } from "./FamilyHistoryFields"
 import { ageFrom, formatDateMx, mexicoCityTodayIso } from "./format"
-
-type Sex = NonNullable<PatientProfileUpdate["sex"]>
 
 /**
  * Onboarding wizard (FR-027): three skippable steps mounted on the dashboard
@@ -52,7 +43,6 @@ function OnboardingWizard() {
 
   const [step, setStep] = useState(0)
   const [birthDate, setBirthDate] = useState("")
-  const [sex, setSex] = useState<"" | Sex>("")
   const [weight, setWeight] = useState("")
   const [height, setHeight] = useState("")
   const [allergies, setAllergies] = useState("")
@@ -93,7 +83,6 @@ function OnboardingWizard() {
     mutationFn: async () => {
       const update: PatientProfileUpdate = {}
       if (birthDate) update.birth_date = birthDate
-      if (sex) update.sex = sex
       if (allergies.trim()) update.allergies = allergies.trim()
       if (Object.keys(update).length > 0) {
         await ProfileService.updateProfile({ body: update })
@@ -167,7 +156,6 @@ function OnboardingWizard() {
   const skipCurrentStep = () => {
     if (step === 0) {
       setBirthDate("")
-      setSex("")
       setWeight("")
       setHeight("")
     } else if (step === 1) {
@@ -199,7 +187,6 @@ function OnboardingWizard() {
   const basicSummary = [
     birthDate &&
       `${formatDateMx(birthDate)} (${t("age", { age: ageFrom(birthDate) })})`,
-    sex && t(`sexOptions.${sex}`),
     weight && `${weight} kg`,
     height && `${height} cm`,
     allergies.trim(),
@@ -248,26 +235,6 @@ function OnboardingWizard() {
                   </p>
                 )
               )}
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="onboarding-sex">{t("fields.sex")}</Label>
-              <Select
-                value={sex}
-                onValueChange={(value) => setSex(value as Sex)}
-              >
-                <SelectTrigger id="onboarding-sex" className="w-full">
-                  <SelectValue placeholder={t("sexOptions.placeholder")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="female">
-                    {t("sexOptions.female")}
-                  </SelectItem>
-                  <SelectItem value="male">{t("sexOptions.male")}</SelectItem>
-                  <SelectItem value="unspecified">
-                    {t("sexOptions.unspecified")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">

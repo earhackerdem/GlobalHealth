@@ -40,7 +40,7 @@ import i18n from "@/i18n"
 import { handleError } from "@/utils"
 import { mexicoCityTodayIso } from "./format"
 
-const SEXES = ["female", "male", "unspecified"] as const
+const SEXES = ["female", "male"] as const
 
 const formSchema = z.object({
   // Empty is a valid state (the profile may be partial); a captured date must
@@ -87,7 +87,7 @@ function EditBasicData({ profile }: { profile: PatientProfilePublic }) {
       ProfileService.updateProfile({
         body: {
           birth_date: data.birth_date || null,
-          sex: data.sex || null,
+          sex: data.sex || undefined, // required: never cleared
           allergies: data.allergies.trim() || null,
         },
       }),
@@ -145,7 +145,10 @@ function EditBasicData({ profile }: { profile: PatientProfilePublic }) {
                 control={form.control}
                 name="sex"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem
+                    data-seccion="editar-datos"
+                    data-titulo="Editar datos básicos: solo Mujer u Hombre (SX-4)"
+                  >
                     <FormLabel>{t("fields.sex")}</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>

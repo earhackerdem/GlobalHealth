@@ -21,6 +21,10 @@
     "male": "Hombre",
     "unspecified": "Prefiero no decir"
   },
+  "sexGate": {
+    "title": "¿Cuál es tu sexo?",
+    "description": "Lo usamos para saber qué preguntas médicas te corresponden."
+  },
   "conditions": {
     "diabetes": "Diabetes",
     "cancer": "Cáncer",
@@ -188,6 +192,7 @@
       "reaction": "¿Hubo reacción?",
       "chronicCondition": "¿Cuál?",
       "chronicOtherText": "¿Cuál es?",
+      "cancerKind": "¿De qué?",
       "mentalHealth": "Salud mental y adicciones",
       "sensitive": "Sensible",
       "sensitiveHint": "Tu médico la verá marcada como sensible",
@@ -206,6 +211,7 @@
         "copd": "EPOC",
         "arthritis": "Artritis",
         "epilepsy": "Epilepsia",
+        "cancer": "Cáncer",
         "depression": "Depresión",
         "anxiety": "Ansiedad",
         "bipolar_disorder": "Trastorno bipolar",
@@ -368,7 +374,8 @@
       "chronic": "Elige la condición o escribe cuál es",
       "past": "Elige la condición o escribe cuál fue",
       "surgeries": "Escribe qué cirugía u hospitalización fue",
-      "fractures": "Escribe qué hueso o lesión fue"
+      "fractures": "Escribe qué hueso o lesión fue",
+      "cancer": "Escribe de qué fue el cáncer"
     }
   },
   "habits": {
